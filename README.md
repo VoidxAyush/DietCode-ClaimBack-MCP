@@ -70,14 +70,14 @@ Open `http://127.0.0.1:8000` in your browser.
 
 ## Recent Engineering Activity
 
+- `Merge pull request #25 from armit26/feat/mcp-telemetry-drawer`
+- `brainwave: implement AI/NLP logic in index.html`
+- `scribble: update documentation in README.md`
+- `Merge pull request #24 from armit26/docs/update-readme-finale`
+- `scribble: update documentation in README.md`
+- `Merge pull request #21 from armit26/bot/update-readme`
+- `scribble: update personalized README [skip ci]`
 - `Merge pull request #20 from armit26/whack/wire-policy-parser-and-privacy`
-- `polish: improve UI in api.py, index.html`
-- `Merge pull request #18 from armit26/bot/update-readme`
-- `scribble: update personalized README [skip ci]`
-- `Merge pull request #16 from armit26/feat/privacy-mask`
-- `Add spaCy-safe privacy masking wrapper`
-- `Merge pull request #15 from armit26/bot/update-readme`
-- `scribble: update personalized README [skip ci]`
 <!-- WHACKIEST-README:END -->
 
 ---

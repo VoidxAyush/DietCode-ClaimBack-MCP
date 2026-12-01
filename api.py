@@ -851,3 +851,145 @@ def approve_hitl_endpoint(req: ApprovalRequest):
         slas["live_calendar_event"] = {"mode": "offline_fallback", "error": str(exc)}
 
     return {"draft": draft, "slas": slas}
+
+
+# --- Feature: Visual Hospital Bill "Red-Pen X-Ray" (PyMuPDF Auto-Highlighter) ---
+import re as _xray_re
+from fastapi.responses import Response as _XrayResponse
+from pydantic import Field as _XrayField
+from mcp_server.bill_xray import annotate_bill_pdf as _annotate_bill_pdf
+
+
+class BillXRayRequest(BaseModel):
+    record_id: Optional[str] = None
+    duplicate_charges: list = _XrayField(default_factory=list)
+    total_duplicate_overcharge_inr: Optional[float] = None
+
+
+def _resolve_bill_pdf_path(record_id: Optional[str] = None) -> tuple[Path, str]:
+    """Resolve either the uploaded vault PDF for record_id or the Bengaluru sample bill."""
+    if record_id:
+        safe_id = _xray_re.sub(r"[^A-Za-z0-9_-]", "", str(record_id))
+        if safe_id:
+            uploaded = UPLOADS_DIR / f"{safe_id}_bill.pdf"
+            if uploaded.exists():
+                return uploaded, safe_id
+
+    sample_pdf = BASE_DIR / "sample_data" / "sample_bill_bengaluru.pdf"
+    if sample_pdf.exists():
+        return sample_pdf, "CB-204"
+
+    raise HTTPException(status_code=404, detail="Hospital bill PDF not found for Red-Pen X-Ray.")
+
+
+def _serialize_dup_item(d) -> dict:
+    if isinstance(d, dict):
+        return d
+    if hasattr(d, "model_dump"):
+        return d.model_dump()
+    if hasattr(d, "dict"):
+        return d.dict()
+    return {
+        "description": getattr(d, "description", None) or getattr(d, "item", "") or "",
+        "amount_inr": getattr(d, "amount_inr", 0) or 0,
+        "similarity": getattr(d, "similarity", None) or getattr(d, "similarity_score", None),
+    }
+
+
+def _extract_dupes_from_pdf(pdf_path: Path) -> list[dict]:
+    """Call extract_bill_items whether it accepts raw PDF bytes or a file path."""
+    raw_bytes = pdf_path.read_bytes()
+    parsed = None
+    for arg in (raw_bytes, str(pdf_path), pdf_path):
+        try:
+            parsed = extract_bill_items(arg)
+            if parsed:
+                break
+        except Exception:
+            continue
+    if parsed is None:
+        return []
+    if isinstance(parsed, tuple):
+        items = parsed[0]
+    elif isinstance(parsed, dict):
+        items = parsed.get("items") or parsed.get("line_items") or parsed.get("bill_items") or []
+    else:
+        items = parsed
+    detected = detect_duplicate_bill_items(items)
+    return [_serialize_dup_item(d) for d in (detected or [])]
+
+
+def _run_bill_xray(
+    record_id: Optional[str] = None,
+    duplicate_charges: Optional[list] = None,
+    total_overcharge_inr: Optional[float] = None,
+    dpi: int = 145,
+) -> tuple[dict, Path, str]:
+    pdf_path, label = _resolve_bill_pdf_path(record_id)
+    dupes = [_serialize_dup_item(d) for d in (duplicate_charges or [])]
+
+    if not dupes:
+        dupes = _extract_dupes_from_pdf(pdf_path)
+        if total_overcharge_inr is None and dupes:
+            total_overcharge_inr = sum(float(d.get("amount_inr") or 0) for d in dupes)
+
+    result = _annotate_bill_pdf_with_fallback(pdf_path, dupes, total_overcharge_inr, dpi)
+    return result, pdf_path, label
+
+
+def _annotate_bill_pdf_with_fallback(
+    pdf_path: Path,
+    dupes: list[dict],
+    total_overcharge_inr: Optional[float],
+    dpi: int,
+) -> dict:
+    result = _annotate_bill_pdf(
+        pdf_path,
+        dupes,
+        total_overcharge_inr=total_overcharge_inr,
+        dpi=dpi,
+    )
+    if dupes and result["highlighted_count"] == 0:
+        pdf_dupes = _extract_dupes_from_pdf(pdf_path)
+        if pdf_dupes:
+            pdf_total = sum(float(d.get("amount_inr") or 0) for d in pdf_dupes)
+            result = _annotate_bill_pdf(
+                pdf_path,
+                pdf_dupes,
+                total_overcharge_inr=pdf_total,
+                dpi=dpi,
+            )
+    return result
+
+
+@app.post("/api/bill-xray/preview")
+def bill_xray_preview_endpoint(req: BillXRayRequest):
+    result, pdf_path, label = _run_bill_xray(
+        record_id=req.record_id,
+        duplicate_charges=req.duplicate_charges,
+        total_overcharge_inr=req.total_duplicate_overcharge_inr,
+        dpi=145,
+    )
+    qs = f"?record_id={label}" if req.record_id and label != "CB-204" else ""
+    return {
+        "source_pdf": pdf_path.name,
+        "label": label,
+        "pages_count": result["pages_count"],
+        "highlighted_count": result["highlighted_count"],
+        "total_overcharge_inr": result["total_overcharge_inr"],
+        "latency_ms": result["latency_ms"],
+        "matches": result["matches"],
+        "page_images_base64": result["page_images_base64"],
+        "download_url": f"/api/bill-xray/download{qs}",
+    }
+
+
+@app.get("/api/bill-xray/download")
+def bill_xray_download_endpoint(record_id: Optional[str] = None):
+    result, _, label = _run_bill_xray(record_id=record_id, dpi=72)
+    filename = f"ClaimBack_RedPen_XRay_{label}.pdf"
+    return _XrayResponse(
+        content=result["pdf_bytes"],
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

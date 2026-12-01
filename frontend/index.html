@@ -166,13 +166,66 @@
               </div>
             </div>
 
-            <div id="hitl-top-status" class="shrink-0 text-right pt-1">
-              <span class="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] font-extrabold tracking-wide text-[#15803D]">
-                <span class="h-2 w-2 rounded-full bg-[#15803D]"></span>
-                HITL GATE LOCKED
-              </span>
+            <div class="shrink-0 flex flex-col items-end gap-2">
+              <div id="hitl-top-status" class="text-right pt-1">
+                <span class="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] font-extrabold tracking-wide text-[#15803D]">
+                  <span class="h-2 w-2 rounded-full bg-[#15803D]"></span>
+                  HITL GATE LOCKED
+                </span>
+              </div>
+              <button id="run-audit-btn" type="button" onclick="runAuditFromButton()" class="text-xs font-bold px-3.5 py-2 rounded-full bg-[#1A1E66] hover:bg-[#131652] disabled:opacity-60 text-white transition">
+                Run Audit
+              </button>
+              <span id="audit-action-status" class="text-[11px] text-gray-500" role="status" aria-live="polite"></span>
             </div>
           </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="rounded-[16px] bg-[#F8FAFC] border border-gray-200/80 p-4">
+              <label for="claim-pdf" class="block text-sm font-bold text-[#1A1E66]">Upload a claim PDF</label>
+              <p class="mt-1 text-[11px] text-gray-500">Choose a PDF to preview locally. It is not sent to a server.</p>
+              <div class="mt-3 flex flex-wrap items-center gap-3">
+                <input id="claim-pdf" name="claim_pdf" type="file" accept=".pdf,application/pdf" onchange="handlePdfSelection('claim')" class="block w-full text-xs text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-[#EEF2FF] file:px-3 file:py-2 file:font-bold file:text-[#1A1E66] hover:file:bg-[#E0E7FF]" />
+                <span id="claim-pdf-selection-status" class="text-xs text-gray-500" role="status" aria-live="polite">No PDF selected</span>
+                <a id="claim-pdf-preview-link" class="hidden text-xs font-bold text-[#1A1E66] underline" target="_blank" rel="noreferrer">Preview PDF</a>
+              </div>
+            </div>
+            <div class="rounded-[16px] bg-[#F8FAFC] border border-gray-200/80 p-4">
+              <label for="policy-pdf" class="block text-sm font-bold text-[#1A1E66]">Upload a health insurance policy</label>
+              <p class="mt-1 text-[11px] text-gray-500">Choose a policy PDF to preview locally. It is not sent to a server.</p>
+              <div class="mt-3 flex flex-wrap items-center gap-3">
+                <input id="policy-pdf" name="policy_pdf" type="file" accept=".pdf,application/pdf" onchange="handlePdfSelection('policy')" class="block w-full text-xs text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-[#EEF2FF] file:px-3 file:py-2 file:font-bold file:text-[#1A1E66] hover:file:bg-[#E0E7FF]" />
+                <span id="policy-pdf-selection-status" class="text-xs text-gray-500" role="status" aria-live="polite">No PDF selected</span>
+                <a id="policy-pdf-preview-link" class="hidden text-xs font-bold text-[#1A1E66] underline" target="_blank" rel="noreferrer">Preview PDF</a>
+              </div>
+            </div>
+          </div>
+
+          <section aria-labelledby="claim-summary-title" class="rounded-[16px] bg-white border border-gray-200/80 p-4">
+            <h2 id="claim-summary-title" class="text-sm font-extrabold text-[#1A1E66] mb-3">Insurance Claim Summary</h2>
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-2.5">
+              <div class="rounded-xl bg-[#F8FAFC] border border-gray-100 p-3">
+                <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Policyholder</div>
+                <div id="summary-policyholder" class="mt-1 text-xs font-bold text-gray-900 break-words">—</div>
+              </div>
+              <div class="rounded-xl bg-[#F8FAFC] border border-gray-100 p-3">
+                <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Policy number</div>
+                <div id="summary-policy-number" class="mt-1 text-xs font-bold text-gray-900 break-all">—</div>
+              </div>
+              <div class="rounded-xl bg-[#F8FAFC] border border-gray-100 p-3">
+                <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Insurance company</div>
+                <div id="summary-insurer" class="mt-1 text-xs font-bold text-gray-900 break-words">—</div>
+              </div>
+              <div class="rounded-xl bg-[#F8FAFC] border border-gray-100 p-3">
+                <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Claim amount</div>
+                <div id="summary-claim-amount" class="mt-1 text-xs font-bold text-gray-900">—</div>
+              </div>
+              <div class="rounded-xl bg-[#F8FAFC] border border-gray-100 p-3 col-span-2 md:col-span-1">
+                <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Policy coverage period</div>
+                <div id="summary-coverage-period" class="mt-1 text-xs font-bold text-gray-900">—</div>
+              </div>
+            </div>
+          </section>
 
           <!-- ROW 1: RED INSURER REJECTION · GMAIL MCP -->
           <button onclick="focusEvidenceTab('bill')" id="card-red-row" class="w-full text-left rounded-[16px] bg-[#FFF1F1] hover:bg-[#FFE8E8] border-2 border-[#FEE2E2] px-5 py-4 transition flex items-center justify-between gap-4 group">
@@ -228,6 +281,7 @@
                       <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
                     </div>
                   </div>
+                  <span id="audio-control-label" class="sr-only">Play brief</span>
                   <div id="audio-status-sub" class="text-[11px] font-semibold text-[#92400E]/85">
                     ElevenLabs Multilingual v2 · Offline Web-Speech Fallback · Tap to play
                   </div>
@@ -242,6 +296,7 @@
                 <span class="text-[#D97706]/60">·</span>
                 <button onclick="setLang('KN')" id="lbtn-KN" class="px-2.5 py-1 rounded-lg hover:bg-[#FDE6C4]/60 text-[#374151] transition">ಕನ್ನಡ</button>
                 <span id="audio-timer" class="ml-1.5 text-xs font-semibold text-[#92400E]">(0:28)</span>
+                <button type="button" onclick="stopAudio()" class="ml-1 rounded-lg px-2 py-1 text-xs text-[#92400E] hover:bg-[#FDE6C4]" aria-label="Stop audio brief">Stop</button>
               </div>
             </div>
 
@@ -528,12 +583,67 @@
     let currentLang = 'EN';
     let isApproved = false;
     let isPlaying = false;
+    let isPaused = false;
     let audioInterval = null;
     let audioSeconds = 0;
+    const selectedPdfUrls = { claim: null, policy: null };
 
     const DEFAULT_AUDIO_SUB = 'ElevenLabs Multilingual v2 · Offline Web-Speech Fallback · Tap to play';
 
     function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    function handlePdfSelection(kind) {
+      const input = document.getElementById(`${kind}-pdf`);
+      const status = document.getElementById(`${kind}-pdf-selection-status`);
+      const preview = document.getElementById(`${kind}-pdf-preview-link`);
+      const file = input.files[0];
+
+      if (selectedPdfUrls[kind]) {
+        URL.revokeObjectURL(selectedPdfUrls[kind]);
+        selectedPdfUrls[kind] = null;
+      }
+      preview.classList.add('hidden');
+
+      if (!file) {
+        status.textContent = 'No PDF selected';
+        status.className = 'text-xs text-gray-500';
+        return;
+      }
+
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        input.value = '';
+        status.textContent = 'Please select a PDF file.';
+        status.className = 'text-xs font-semibold text-[#B91C1C]';
+        return;
+      }
+
+      selectedPdfUrls[kind] = URL.createObjectURL(file);
+      preview.href = selectedPdfUrls[kind];
+      preview.classList.remove('hidden');
+      status.textContent = `${file.name} · ${(file.size / (1024 * 1024)).toFixed(2)} MB · local only`;
+      status.className = 'text-xs font-semibold text-[#15803D]';
+    }
+
+    function formatCoveragePeriod(inceptionDate, coverageMonths) {
+      const [year, month, day] = (inceptionDate || '').split('-').map(Number);
+      if (![year, month, day].every(Number.isFinite) || month < 1 || month > 12 || day < 1 || day > 31) {
+        return `${coverageMonths} months continuous`;
+      }
+
+      const start = new Date(year, month - 1, day);
+      const endMonthIndex = start.getMonth() + coverageMonths;
+      const endYear = start.getFullYear() + Math.floor(endMonthIndex / 12);
+      const endMonth = endMonthIndex % 12;
+      const endDay = Math.min(start.getDate(), new Date(endYear, endMonth + 1, 0).getDate());
+      const end = new Date(endYear, endMonth, endDay);
+      const formatDate = (date) => new Intl.DateTimeFormat('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }).format(date);
+
+      return `${formatDate(start)} – ${formatDate(end)} (${coverageMonths} months)`;
+    }
 
     async function init() {
       const ctxRes = await fetch('/api/case/CB-204');
@@ -586,9 +696,30 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(getSimPayload()),
       });
+      if (!res.ok) {
+        throw new Error(`Audit request failed (${res.status})`);
+      }
       const data = await res.json();
       currentAudit = data;
       renderAudit(data);
+    }
+
+    async function runAuditFromButton() {
+      const button = document.getElementById('run-audit-btn');
+      const status = document.getElementById('audit-action-status');
+      button.disabled = true;
+      button.textContent = 'Running Audit…';
+      status.textContent = '';
+
+      try {
+        await fetchAudit();
+        status.textContent = 'Audit complete.';
+      } catch (error) {
+        status.textContent = `Audit failed: ${error instanceof Error ? error.message : String(error)}`;
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Run Audit';
+      }
     }
 
     function renderAudit(data) {
@@ -596,6 +727,19 @@
       const years = Math.round(rep.continuous_coverage_months / 12);
       const amountLakhs = (rep.claimed_amount_inr / 100000).toFixed(2);
       const bCount = rep.breaches.length;
+      const policyholder = caseData.policyholder;
+      document.getElementById('summary-policyholder').textContent = policyholder.name;
+      document.getElementById('summary-policy-number').textContent = policyholder.policy_number;
+      document.getElementById('summary-insurer').textContent = policyholder.insurer;
+      document.getElementById('summary-claim-amount').textContent = new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 0,
+      }).format(rep.claimed_amount_inr);
+      document.getElementById('summary-coverage-period').textContent = formatCoveragePeriod(
+        caseData.drive_policy_history.initial_inception_date,
+        rep.continuous_coverage_months,
+      );
 
       // Update Live JSON inside MCP Tools Modal
       const jsonSnapshot = {
@@ -731,11 +875,13 @@
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       clearInterval(audioInterval);
       isPlaying = false;
+      isPaused = false;
       audioSeconds = 0;
       document.getElementById('eq-bars').classList.remove('audio-active');
       document.getElementById('audio-progress').style.width = '0%';
       document.getElementById('audio-timer').textContent = '(0:28)';
       document.getElementById('audio-status-sub').textContent = DEFAULT_AUDIO_SUB;
+      document.getElementById('audio-control-label').textContent = 'Play brief';
       document.getElementById('audio-svg').innerHTML = `
         <path d="M11 5L6 9H2v6h4l5 4V5z"/>
         <path d="M15.54 8.46a5 5 0 0 1 0 7.07" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
@@ -746,7 +892,19 @@
     function toggleAudio() {
       if (!currentAudit || !('speechSynthesis' in window)) return;
       if (isPlaying) {
-        stopAudio();
+        if (isPaused) {
+          window.speechSynthesis.resume();
+          isPaused = false;
+          document.getElementById('audio-status-sub').textContent = `Playing ${currentLang} brief (Offline Web-Speech Fallback) · Tap to pause`;
+          document.getElementById('audio-control-label').textContent = 'Pause brief';
+          document.getElementById('audio-svg').innerHTML = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+        } else {
+          window.speechSynthesis.pause();
+          isPaused = true;
+          document.getElementById('audio-status-sub').textContent = `Paused ${currentLang} brief · Tap to resume`;
+          document.getElementById('audio-control-label').textContent = 'Resume brief';
+          document.getElementById('audio-svg').innerHTML = '<path d="M8 5v14l11-7z"/>';
+        }
         return;
       }
       window.speechSynthesis.cancel();
@@ -756,12 +914,15 @@
 
       utter.onstart = () => {
         isPlaying = true;
+        isPaused = false;
         audioSeconds = 0;
         document.getElementById('eq-bars').classList.add('audio-active');
         document.getElementById('audio-status-sub').textContent = `Playing ${currentLang} brief (Offline Web-Speech Fallback) · Tap to pause`;
+        document.getElementById('audio-control-label').textContent = 'Pause brief';
         document.getElementById('audio-svg').innerHTML = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
         clearInterval(audioInterval);
         audioInterval = setInterval(() => {
+          if (isPaused) return;
           audioSeconds = Math.min(28, audioSeconds + 1);
           const pct = Math.round((audioSeconds / 28) * 100);
           document.getElementById('audio-progress').style.width = `${pct}%`;

@@ -7,7 +7,6 @@ token.json
 
 __pycache__/
 *.py[cod]
-venv/
 .venv/
 
 
@@ -23,4 +22,6 @@ out/
 client_secret*.json
 .env.*
 !.env.example
-uploads/venv/
+uploads/
+venv/
+voice_clips/

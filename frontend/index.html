@@ -68,6 +68,42 @@
     .soft-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .soft-scroll::-webkit-scrollbar-track { background: transparent; }
     .soft-scroll::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 999px; }
+    html.dark body {
+      background-color: #000000 !important;
+      background-image: none !important;
+      color: #F5F5F5 !important;
+    }
+    html.dark header { background-color: rgba(0, 0, 0, 0.9) !important; border-color: #222222 !important; }
+    html.dark .bg-white, html.dark .bg-white\/90, html.dark .bg-white\/80, html.dark .bg-\[\#FCFCFD\] { background-color: #0E0E0E !important; }
+    html.dark .bg-\[\#F8FAFC\], html.dark .bg-\[\#F3F4F6\], html.dark .bg-gray-50, html.dark .bg-gray-100 { background-color: #171717 !important; }
+    html.dark .cb-card-shadow { box-shadow: none !important; border-color: #242424 !important; }
+    html.dark .border-white, html.dark .border-gray-100, html.dark .border-gray-200, html.dark .border-gray-200\/80, html.dark .border-gray-200\/70, html.dark .border-gray-200\/90 { border-color: #262626 !important; }
+    html.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) { border-color: #222222 !important; }
+    html.dark .text-\[\#1A1E66\] { color: #FFFFFF !important; }
+    html.dark .text-\[\#111827\], html.dark .text-gray-900, html.dark .text-gray-800, html.dark .text-\[\#1F2937\] { color: #F5F5F5 !important; }
+    html.dark .text-gray-700, html.dark .text-gray-600 { color: #D4D4D4 !important; }
+    html.dark .text-gray-500, html.dark .text-gray-400 { color: #8A8A8A !important; }
+    html.dark button.bg-\[\#1A1E66\] { background-color: #FFFFFF !important; color: #000000 !important; }
+    html.dark button.bg-\[\#1A1E66\]:hover { background-color: #E5E5E5 !important; }
+    html.dark div.bg-\[\#1A1E66\] { background-color: #161616 !important; border: 1px solid #2A2A2A !important; color: #FFFFFF !important; }
+    html.dark .bg-\[\#FFF1F1\], html.dark .bg-\[\#FFF9F9\] { background-color: #1A0E0E !important; }
+    html.dark .border-\[\#FEE2E2\], html.dark .border-\[\#FECACA\] { border-color: #3D1A1A !important; }
+    html.dark .text-\[\#B91C1C\], html.dark .text-\[\#991B1B\]\/80 { color: #F87171 !important; }
+    html.dark .bg-\[\#EAFBF0\], html.dark .bg-\[\#F6FDF8\] { background-color: #0C1A12 !important; }
+    html.dark .border-\[\#BBF7D0\], html.dark .border-\[\#86EFAC\], html.dark .border-\[\#D1F5DE\] { border-color: #193D27 !important; }
+    html.dark .text-\[\#15803D\], html.dark .text-\[\#166534\]\/80, html.dark .text-\[\#14532D\] { color: #4ADE80 !important; }
+    html.dark .bg-\[\#FFF7EB\] { background-color: #1A140B !important; }
+    html.dark .bg-\[\#FDE6C4\] { background-color: #2B2010 !important; }
+    html.dark .border-\[\#FDE6C4\] { border-color: #3D2E16 !important; }
+    html.dark .text-\[\#B45309\], html.dark .text-\[\#9A3412\], html.dark .text-\[\#92400E\], html.dark .text-\[\#92400E\]\/85, html.dark .text-\[\#78350F\] { color: #FBBF24 !important; }
+    html.dark .bg-\[\#EEF2FF\], html.dark .bg-\[\#EEF2FF\]\/70 { background-color: #181818 !important; }
+    html.dark .border-\[\#C7D2FE\] { border-color: #2E2E2E !important; }
+    html.dark #sim-drawer { background-color: #0A0A0A !important; border-color: #242424 !important; }
+    html.dark input[type="range"].cb-range { background: #2A2A2A !important; }
+    html.dark input[type="range"].cb-range::-webkit-slider-thumb { background: #FFFFFF !important; border-color: #000000 !important; }
+    html.dark input[type="file"]::file-selector-button { background-color: #242424 !important; color: #F5F5F5 !important; }
+    html.dark input[type="file"]::file-selector-button:hover { background-color: #333333 !important; }
+    html.dark .soft-scroll::-webkit-scrollbar-thumb { background: #333333; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -116,6 +152,10 @@
         </button>
         <button onclick="toggleSimulator()" class="text-xs font-bold px-3.5 py-2 rounded-full bg-[#1A1E66] hover:bg-[#131652] text-white transition">
           What-If Test
+        </button>
+        <button id="theme-toggle-btn" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Switch Light / Dark Mode" class="text-xs font-bold px-3 py-2 rounded-full bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 transition flex items-center gap-1.5">
+          <span id="theme-icon">🌙</span>
+          <span id="theme-label" class="hidden sm:inline">Dark</span>
         </button>
       </div>
     </div>
@@ -190,7 +230,7 @@
             </div>
             <div class="rounded-[16px] bg-[#F8FAFC] border border-gray-200/80 p-4">
               <label for="policy-pdf" class="block text-sm font-bold text-[#1A1E66]">2. Upload Policy Schedule PDF (Optional)</label>
-              <p class="mt-1 text-[11px] text-gray-500">Optional local override; otherwise fetched live from Google Drive MCP.</p>
+              <p class="mt-1 text-[11px] text-gray-500">Parsed live via PyMuPDF (Policy No, Sum Insured, Room Cap, Co-pay).</p>
               <div class="mt-3 flex flex-wrap items-center gap-3">
                 <input id="policy-pdf" name="policy_pdf" type="file" accept=".pdf,application/pdf" onchange="handlePdfSelection('policy')" class="block w-full text-xs text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-[#EEF2FF] file:px-3 file:py-2 file:font-bold file:text-[#1A1E66] hover:file:bg-[#E0E7FF]" />
                 <span id="policy-pdf-selection-status" class="text-xs text-gray-500" role="status" aria-live="polite">Using Google Drive MCP policy</span>
@@ -226,6 +266,13 @@
                 <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Coverage period</div>
                 <div id="summary-coverage-period" class="mt-1 text-xs font-bold text-gray-900">—</div>
               </div>
+            </div>
+            <div id="policy-meta-banner" class="hidden mt-3 rounded-xl bg-[#EEF2FF]/70 border border-[#C7D2FE] px-3.5 py-2.5 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-extrabold text-[#1A1E66]">Parsed Policy Schedule Terms</span>
+                <span id="policy-meta-badge" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-white text-[#15803D] border border-[#BBF7D0]">Policy PDF Parsed</span>
+              </div>
+              <div id="policy-meta-details" class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] font-semibold text-gray-700"></div>
             </div>
           </section>
 
@@ -606,6 +653,7 @@
     let caseData = null;
     let currentAudit = null;
     let availableVoiceClips = {};
+    let driveSynced = false;
     let currentLang = 'EN';
     let isApproved = false;
     let isPlaying = false;
@@ -709,6 +757,7 @@
     }
 
     function getSimPayload() {
+      const hasLocalBill = document.getElementById('claim-pdf').files.length > 0;
       return {
         case_id: 'CB-204',
         coverage_months: parseInt(document.getElementById('inp-months').value, 10),
@@ -716,6 +765,7 @@
         discharge_hours: parseFloat(document.getElementById('inp-discharge').value),
         pmc_or_crc_attached: document.getElementById('inp-pmc').checked,
         clauses_cited: document.getElementById('inp-clauses').checked,
+        use_drive_sync: driveSynced && !hasLocalBill,
       };
     }
 
@@ -795,19 +845,48 @@
       // Unlock Approve button once audit exists
       document.getElementById('approve-cta').disabled = false;
 
+      const pm = data.policy_metadata || null;
+      const effectivePolicyNo = (pm && pm.policy_number) ? pm.policy_number : ph.policy_number;
+
       // Header identity
       document.getElementById('card-case-id').textContent = `Case #${rep.case_id}`;
       document.getElementById('card-patient').textContent = ph.name;
       document.getElementById('card-meta-sep').classList.remove('hidden');
       document.getElementById('card-insurer').textContent = ph.insurer;
       document.getElementById('card-policy-wrap').classList.remove('hidden');
-      document.getElementById('card-policy').textContent = ph.policy_number;
+      document.getElementById('card-policy').textContent = effectivePolicyNo;
 
       // Summary strip
       document.getElementById('summary-bill-source').textContent = data.bill_source || 'Audited';
       document.getElementById('summary-bill-source').className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EAFBF0] text-[#15803D]';
       document.getElementById('summary-policyholder').textContent = ph.name;
-      document.getElementById('summary-policy-number').textContent = ph.policy_number;
+      document.getElementById('summary-policy-number').textContent = effectivePolicyNo;
+
+      // Parsed Policy Schedule Terms banner (from mcp_server/policy_parser.py)
+      const pmBanner = document.getElementById('policy-meta-banner');
+      const pmBadge = document.getElementById('policy-meta-badge');
+      const pmDetails = document.getElementById('policy-meta-details');
+      if (pm) {
+        pmBanner.className = 'mt-3 rounded-xl bg-[#EEF2FF]/70 border border-[#C7D2FE] px-3.5 py-2.5 text-xs';
+        pmBadge.textContent = 'Policy PDF Parsed';
+        pmBadge.className = 'text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-white text-[#15803D] border border-[#BBF7D0]';
+        const siText = pm.sum_insured_inr ? `₹${Number(pm.sum_insured_inr).toLocaleString('en-IN')}` : 'Not specified';
+        const roomText = pm.room_rent_cap?.raw || 'Not specified';
+        const copayText = (pm.co_pay_percent !== null && pm.co_pay_percent !== undefined) ? `${pm.co_pay_percent}%` : 'Not specified';
+        pmDetails.innerHTML = `
+          <span>Policy No: <strong class="text-[#1A1E66]">${escapeHtml(pm.policy_number || '—')}</strong></span>
+          <span>Sum Insured: <strong class="text-[#1A1E66]">${escapeHtml(siText)}</strong></span>
+          <span>Room Cap: <strong class="text-[#1A1E66]">${escapeHtml(roomText)}</strong></span>
+          <span>Co-pay: <strong class="text-[#1A1E66]">${escapeHtml(copayText)}</strong></span>
+        `;
+      } else if (data.policy_parse_warning) {
+        pmBanner.className = 'mt-3 rounded-xl bg-[#FFF7EB] border border-[#FDE6C4] px-3.5 py-2.5 text-xs';
+        pmBadge.textContent = 'Policy Parse Notice';
+        pmBadge.className = 'text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-white text-[#B45309] border border-[#FDE6C4]';
+        pmDetails.innerHTML = `<span class="text-[#92400E]">${escapeHtml(data.policy_parse_warning)}</span>`;
+      } else {
+        pmBanner.classList.add('hidden');
+      }
       document.getElementById('summary-insurer').textContent = ph.insurer;
       document.getElementById('summary-claim-amount').textContent = new Intl.NumberFormat('en-IN', {
         style: 'currency',
@@ -829,6 +908,7 @@
         breaches_found: bCount,
         violated_rules: rep.breaches.map(b => b.rule_id),
         total_duplicate_overcharge_inr: rep.total_duplicate_overcharge_inr,
+        policy_metadata: pm,
         vault_record_id: data.vault_record ? data.vault_record.record_id : null,
         hitl_gate_status: isApproved ? 'APPROVED_DRAFT_ONLY' : 'BLOCKED_BY_HITL_GATE',
       };
@@ -1005,10 +1085,21 @@
         const data = await res.json();
         if (data.status === 'LIVE_GOOGLE_DRIVE_SYNCED' && data.drive_file?.found) {
           const f = data.drive_file;
-          const summary = `Live Google Drive Synced: ${f.name} (${f.preview}) · File ID: ${f.file_id}`;
+          driveSynced = true;
+          const summary = `Live Google Drive Synced: ${f.name} (${f.preview})`;
           step.textContent = `✓ ${summary}`;
-          liveBox.innerHTML = `<span class="font-bold text-[#15803D]">✓ Live Drive Verified:</span> ${escapeHtml(f.name)} · <span class="font-mono-cb text-[11px]">${escapeHtml(f.file_id)}</span> (${escapeHtml(f.preview)})`;
+          liveBox.innerHTML = `<span class="font-bold text-[#15803D]">✓ Live Drive Synced:</span> ${escapeHtml(f.name)} (${escapeHtml(f.preview)})`;
           liveBox.className = 'text-xs text-[#14532D] bg-[#EAFBF0] border border-[#BBF7D0] rounded-xl px-3.5 py-2.5';
+          if (f.bill_file && document.getElementById('claim-pdf').files.length === 0) {
+            const st = document.getElementById('claim-pdf-selection-status');
+            st.textContent = `Synced from Drive: ${f.bill_file.name} (${f.bill_file.items_extracted} items ready)`;
+            st.className = 'text-xs font-semibold text-[#15803D]';
+          }
+          if (f.policy_file && document.getElementById('policy-pdf').files.length === 0) {
+            const st = document.getElementById('policy-pdf-selection-status');
+            st.textContent = `Synced from Drive: ${f.policy_file.name}`;
+            st.className = 'text-xs font-semibold text-[#15803D]';
+          }
         } else {
           const errMsg = data.error || 'No matching policy PDF found on Drive.';
           step.textContent = `Drive Sync Fallback: ${errMsg}`;
@@ -1183,7 +1274,14 @@
       label.textContent = 'Creating live Gmail Draft + Calendar SLA…';
 
       try {
-        const payload = { ...getSimPayload(), user_approved: true };
+        const isUploadedBill = Boolean(currentAudit.bill_source && (currentAudit.bill_source.startsWith('Uploaded PDF:') || currentAudit.bill_source.startsWith('Google Drive MCP:')));
+        const payload = {
+          ...getSimPayload(),
+          user_approved: true,
+          bill_items: isUploadedBill ? (currentAudit.bill_items || null) : null,
+          policy_metadata: currentAudit.policy_metadata || null,
+          bill_source: currentAudit.bill_source || null,
+        };
         const res = await fetch('/api/approve', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1315,6 +1413,22 @@
       setTimeout(() => { btn.textContent = 'Copy Draft'; }, 1500);
     }
 
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      const icon = document.getElementById('theme-icon');
+      const label = document.getElementById('theme-label');
+      if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+      if (label) label.textContent = isDark ? 'Light' : 'Dark';
+    }
+
+    function toggleTheme() {
+      const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+      localStorage.setItem('claimback-theme', next);
+      applyTheme(next);
+    }
+
+    applyTheme(localStorage.getItem('claimback-theme') || 'light');
     init();
   </script>
 </body>

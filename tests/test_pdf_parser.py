@@ -214,3 +214,41 @@ def test_committed_sample_bill_pdf_roundtrips_to_case_json():
     """sample_data/sample_bill_cb_204.pdf (ReportLab, bordered, Indian grouping) == case_cb_204.json."""
     pdf = (Path(__file__).resolve().parent.parent / "sample_data" / "sample_bill_cb_204.pdf").read_bytes()
     assert extract_bill_items(pdf) == SAMPLE
+
+
+# --------------------------------------------------------------------------- #
+# Second, unseen sample bill: sample_data/sample_bill_bengaluru.pdf
+# (2 pages, dd/mm/yyyy dates, qty x rate column, repeated header, discount/advance rows)
+# --------------------------------------------------------------------------- #
+SAMPLE_DIR = Path(__file__).resolve().parent.parent / "sample_data"
+BENGALURU_PDF = (SAMPLE_DIR / "sample_bill_bengaluru.pdf").read_bytes()
+BENGALURU_EXPECTED = json.loads((SAMPLE_DIR / "sample_bill_bengaluru_expected.json").read_text(encoding="utf-8"))
+
+
+def test_bengaluru_bill_extracts_exactly():
+    out = extract_bill_items(BENGALURU_PDF)
+    assert len(out) == 26
+    assert out == BENGALURU_EXPECTED  # ids, ISO dates, descriptions, int amounts
+
+
+def test_bengaluru_bill_skips_totals_and_header_rows():
+    descs = [i["description"] for i in extract_bill_items(BENGALURU_PDF)]
+    for noise in ("Sub Total", "Discount", "CGST", "Grand Total", "Advance Paid", "Balance Payable",
+                  "Authorised Signatory", "Description of Service", "Sample Care Hospital"):
+        assert not any(noise in d for d in descs), noise
+
+
+def test_bengaluru_bill_qty_times_rate_row_uses_amount_not_rate():
+    nursing = [i for i in extract_bill_items(BENGALURU_PDF) if i["description"] == "Nursing Charges"]
+    assert len(nursing) == 1 and nursing[0]["amount_inr"] == 2400  # qty 2 x 1,200 -- not 1200, not "Nursing Charges 2"
+
+
+def test_bengaluru_bill_auditor_finds_exactly_the_four_planted_duplicates():
+    dupes = detect_duplicate_bill_items(extract_bill_items(BENGALURU_PDF))
+    assert sorted((d.date, d.amount_inr) for d in dupes) == [
+        ("2026-10-22", 9200), ("2026-10-23", 7200), ("2026-10-23", 18500), ("2026-10-24", 650)]
+    assert sum(d.amount_inr for d in dupes) == 35550
+    # same text on another day, or same item name with a different amount, must NOT be flagged
+    flagged = {d.item_1 for d in dupes} | {d.item_2 for d in dupes}
+    assert "Consultation - Dr. Meera Rao (Gastroenterology)" not in flagged
+    assert "Pharmacy - IV Fluids & Antiemetics" not in flagged

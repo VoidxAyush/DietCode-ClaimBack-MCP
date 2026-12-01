@@ -1,12 +1,25 @@
+from __future__ import annotations
+
 import json
 import re
 from pathlib import Path
-from typing import Dict, Iterable, Mapping
+from typing import Dict, Iterable, Mapping, TYPE_CHECKING
 
-from presidio_analyzer import AnalyzerEngine, Pattern, PatternRecognizer
-from presidio_analyzer.nlp_engine import NlpEngineProvider
-from presidio_anonymizer import AnonymizerEngine
-from presidio_anonymizer.entities import OperatorConfig
+if TYPE_CHECKING:
+    from presidio_analyzer import AnalyzerEngine
+
+try:
+    from presidio_analyzer import AnalyzerEngine, Pattern, PatternRecognizer
+    from presidio_analyzer.nlp_engine import NlpEngineProvider
+    from presidio_anonymizer import AnonymizerEngine
+    from presidio_anonymizer.entities import OperatorConfig
+except ModuleNotFoundError as error:
+    missing_module = error.name or ""
+    if missing_module != "spacy" and not missing_module.startswith("spacy."):
+        raise
+    _PRESIDIO_AVAILABLE = False
+else:
+    _PRESIDIO_AVAILABLE = True
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -21,6 +34,9 @@ PHONE_PATTERN = r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{9}(?!\d)"
 
 
 def create_analyzer(sensitive_values: Mapping[str, Iterable[str]]) -> AnalyzerEngine:
+    if not _PRESIDIO_AVAILABLE:
+        raise ModuleNotFoundError("spaCy is required to create a Presidio analyzer.", name="spacy")
+
     provider = NlpEngineProvider(
         nlp_configuration={
             "nlp_engine_name": "spacy",
@@ -72,6 +88,46 @@ def mask_sensitive_text(text: str, analyzer: AnalyzerEngine) -> str:
         analyzer_results=findings,
         operators=operators,
     ).text
+
+
+def _fallback_mask_text(text: str, name: str, policy_number: str) -> str:
+    for value, replacement in (
+        (name, REPLACEMENTS["PERSON"]),
+        (policy_number, REPLACEMENTS["POLICY_ID"]),
+    ):
+        if value:
+            text = re.sub(
+                rf"(?<!\w){re.escape(value)}(?!\w)",
+                replacement,
+                text,
+                flags=re.IGNORECASE,
+            )
+    return text
+
+
+def safe_mask_text(text: str, name: str, policy_number: str) -> str:
+    if not _PRESIDIO_AVAILABLE:
+        return _fallback_mask_text(text, name, policy_number)
+
+    sensitive_values = {
+        "PERSON": [name] if name else [],
+        "POLICY_ID": [policy_number] if policy_number else [],
+    }
+
+    try:
+        analyzer = create_analyzer(sensitive_values)
+        return mask_sensitive_text(text, analyzer)
+    except ImportError as error:
+        missing_module = getattr(error, "name", None)
+        if missing_module not in {"spacy", "en_core_web_sm"} and not (
+            isinstance(missing_module, str) and missing_module.startswith("spacy.")
+        ):
+            raise
+    except OSError as error:
+        if "Can't find model 'en_core_web_sm'" not in str(error):
+            raise
+
+    return _fallback_mask_text(text, name, policy_number)
 
 
 def run_local_test() -> None:

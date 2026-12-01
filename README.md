@@ -91,6 +91,7 @@ cd DietCode-ClaimBack-MCP
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+python -m spacy download en_core_web_sm
 
 # 1. Start the interactive web prototype (FastAPI + live Audit Card & What-If simulator)
 uvicorn api:app --reload
@@ -102,6 +103,34 @@ python demo_run.py
 # 3. Run the 4-tool Python FastMCP server
 python -m mcp_server.server
 ```
+
+### Voice generation and local PII masking
+
+Copy `.env.example` to `.env`, then set `ELEVENLABS_API_KEY` and a multilingual
+`ELEVENLABS_VOICE_ID` from your ElevenLabs account. `.env` is ignored by Git;
+never commit or share the API key.
+
+Run the Presidio sample test locally:
+
+```bash
+python privacy_mask.py
+```
+
+Verify that the key belongs to a Creator-tier account without generating audio:
+
+```bash
+python voice_elevenlabs.py --check-key
+```
+
+Generate the English, Hindi, and Kannada Multilingual v2 sample clips:
+
+```bash
+python voice_elevenlabs.py
+```
+
+The script masks detected patient names and policy IDs locally before sending
+the brief text to ElevenLabs. MP3 files are saved under the ignored
+`voice_clips/` directory.
 
 ---
 

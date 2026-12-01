@@ -11,7 +11,7 @@ ClaimBack MCP solves this with a privacy-first, deterministic Model Context Prot
 
 ## Verified Technology Stack
 
-`fastapi` · `fastmcp` · `google-api-python-client` · `google-auth-httplib2` · `google-auth-oauthlib` · `presidio-analyzer` · `presidio-anonymizer` · `pydantic` · `pymupdf` · `python-dotenv` · `python-multipart` · `rapidfuzz` · `spacy` · `uvicorn`
+`fastapi` · `fastmcp` · `google-api-python-client` · `google-auth-httplib2` · `google-auth-oauthlib` · `presidio-analyzer` · `presidio-anonymizer` · `pydantic` · `pymupdf` · `python-dotenv` · `python-multipart` · `rapidfuzz` · `reportlab` · `spacy`
 
 ## Financial & Regulatory Workflow
 - **Deterministic Auditing:** Executes verifiable rule and duplicate-charge checks in code rather than relying on LLM arithmetic.
@@ -63,21 +63,21 @@ Open `http://127.0.0.1:8000` in your browser.
 - `mcp_server/__init__.py`
 - `mcp_server/auditor.py`
 - `mcp_server/pdf_parser.py`
+- `mcp_server/policy_parser.py`
 - `mcp_server/server.py`
 - `privacy_mask.py`
-- `voice_elevenlabs.py`
-- `whackiest_tools/commit_classifier.py`
+- `scripts/make_sample_bills.py`
 
 ## Recent Engineering Activity
 
+- `Merge pull request #9 from armit26/feat/policy-and-bill-tests`
+- `Merge pull request #12 from armit26/bot/update-readme`
+- `scribble: update personalized README [skip ci]`
 - `Merge pull request #11 from armit26/unbreak/readme-action-pr`
 - `brainwave: implement AI/NLP logic in personalized-readme.yml`
 - `Merge pull request #10 from armit26/feat/brownie-challenge-1`
 - `whack: add personalized README generator and GitHub Action workflow`
 - `whack: add intelligent wHACKiest commit classifier and Git hook installer`
-- `Merge pull request #6 from armit26/VoidxAyush-patch-2`
-- `Merge pull request #5 from armit26/VoidxAyush-patch-1`
-- `Merge pull request #8 from armit26/feat/live-vault-wiring`
 <!-- WHACKIEST-README:END -->
 
 ---

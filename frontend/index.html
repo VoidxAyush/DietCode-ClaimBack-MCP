@@ -451,6 +451,30 @@
               <div id="bill-total-badge" class="text-xl font-extrabold text-[#B91C1C]">₹0</div>
             </div>
             <div id="dupe-list" class="space-y-2.5"></div>
+
+            <!-- VISUAL HOSPITAL BILL RED-PEN X-RAY (PyMuPDF AUTO-HIGHLIGHTER) -->
+            <div id="bill-xray-card" class="rounded-2xl border border-[#FECACA] bg-[#FFF8F8] p-3.5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#B91C1C]">Visual Bill Red-Pen X-Ray</span>
+                    <span id="xray-meta-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-[#B91C1C] border border-[#FECACA]">PyMuPDF · 0 LLM</span>
+                  </div>
+                  <p id="xray-subtitle" class="text-[11.5px] text-gray-600 mt-0.5">Highlight duplicate charges directly onto the original hospital bill PDF.</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="xray-run-btn" onclick="loadBillXRay()" class="px-3 py-1.5 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-[11.5px] font-bold transition shadow-sm">
+                    Launch X-Ray
+                  </button>
+                  <a id="xray-download-btn" href="/api/bill-xray/download" download class="hidden px-3 py-1.5 rounded-xl bg-[#1A1E66] hover:bg-[#13164D] text-white text-[11.5px] font-bold transition shadow-sm">
+                    Download PDF
+                  </a>
+                </div>
+              </div>
+              <div id="xray-preview-wrap" class="hidden space-y-2.5">
+                <div id="xray-pages" class="space-y-3"></div>
+              </div>
+            </div>
             <div class="pt-2 border-t border-gray-100">
               <div class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400 mb-2">Extracted Hospital Bill Line Items</div>
               <div id="full-bill-list" class="divide-y divide-gray-100 text-xs">
@@ -1860,5 +1884,161 @@
 })();
 </script>
 
+
+<!-- FULL-SCREEN RED-PEN X-RAY ZOOM MODAL -->
+<div id="xray-zoom-modal" onclick="if(event.target===this) closeXRayZoom()" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm p-4 sm:p-8 flex items-center justify-center">
+  <div class="relative max-w-4xl w-full max-h-[92vh] bg-[#111114] border border-[#27272A] rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+    <div class="px-4 py-3 border-b border-[#27272A] flex items-center justify-between text-white">
+      <div class="flex items-center gap-2">
+        <span class="h-2 w-2 rounded-full bg-red-500"></span>
+        <span id="xray-zoom-title" class="text-xs font-bold tracking-wide">ClaimBack MCP · Red-Pen X-Ray Preview</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <a id="xray-zoom-download" href="/api/bill-xray/download" download class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold">Download Red-Lined PDF</a>
+        <button type="button" onclick="closeXRayZoom()" class="px-2.5 py-1 rounded-lg bg-[#27272A] hover:bg-[#3F3F46] text-white text-xs font-bold">✕</button>
+      </div>
+    </div>
+    <div class="p-4 overflow-auto flex-1 flex justify-center bg-[#18181B]">
+      <img id="xray-zoom-img" src="" alt="Annotated Hospital Bill X-Ray" class="max-w-full h-auto rounded-lg shadow-xl bg-white" />
+    </div>
+  </div>
+</div>
+
+<script>
+  function _getActiveXRayRecordId() {
+    if (typeof currentAudit === 'undefined' || !currentAudit) return null;
+    return (
+      currentAudit.record_id ||
+      (currentAudit.vault_record && (currentAudit.vault_record.record_id || currentAudit.vault_record.id)) ||
+      (currentAudit.vault && (currentAudit.vault.record_id || currentAudit.vault.id)) ||
+      null
+    );
+  }
+
+  function openXRayZoom(imgSrc, pageNum, downloadUrl) {
+    const modal = document.getElementById('xray-zoom-modal');
+    const img = document.getElementById('xray-zoom-img');
+    const title = document.getElementById('xray-zoom-title');
+    const dl = document.getElementById('xray-zoom-download');
+    if (!modal || !img) return;
+    img.src = imgSrc;
+    if (title) title.textContent = `ClaimBack MCP · Red-Pen X-Ray (Page ${pageNum})`;
+    if (dl && downloadUrl) dl.href = downloadUrl;
+    modal.classList.remove('hidden');
+  }
+
+  function closeXRayZoom() {
+    const modal = document.getElementById('xray-zoom-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeXRayZoom();
+  });
+
+  async function loadBillXRay() {
+    const btn = document.getElementById('xray-run-btn');
+    const dlBtn = document.getElementById('xray-download-btn');
+    const pill = document.getElementById('xray-meta-pill');
+    const sub = document.getElementById('xray-subtitle');
+    const wrap = document.getElementById('xray-preview-wrap');
+    const pagesEl = document.getElementById('xray-pages');
+
+    if (!btn || !pagesEl) return;
+
+    btn.disabled = true;
+    btn.textContent = 'Scanning PDF…';
+    if (pill) pill.textContent = 'Running PyMuPDF…';
+
+    const rep = (typeof currentAudit !== 'undefined' && currentAudit && currentAudit.report) ? currentAudit.report : null;
+    const payload = {
+      record_id: _getActiveXRayRecordId(),
+      duplicate_charges: rep && Array.isArray(rep.duplicate_charges) ? rep.duplicate_charges : [],
+      total_duplicate_overcharge_inr: rep && rep.total_duplicate_overcharge_inr != null ? rep.total_duplicate_overcharge_inr : null,
+    };
+
+    try {
+      const res = await fetch('/api/bill-xray/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+
+      const overchargeFmt = Number(data.total_overcharge_inr || 0).toLocaleString('en-IN');
+      if (pill) {
+        pill.textContent = `${data.highlighted_count} Red-Lined · ${Math.round(data.latency_ms)}ms · 0 LLM`;
+      }
+      if (sub) {
+        sub.textContent = `${data.source_pdf} — ${data.highlighted_count} duplicate row(s) stamped (-₹${overchargeFmt}). Click any page to zoom.`;
+      }
+      if (dlBtn && data.download_url) {
+        dlBtn.href = data.download_url;
+        dlBtn.classList.remove('hidden');
+      }
+
+      const imgs = Array.isArray(data.page_images_base64) ? data.page_images_base64 : [];
+      pagesEl.innerHTML = imgs.map((b64, idx) => {
+        const src = `data:image/png;base64,${b64}`;
+        const pageNo = idx + 1;
+        return `
+          <div class="rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm">
+            <div class="px-3 py-1.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between text-[10.5px] font-bold text-gray-600">
+              <span>Page ${pageNo} of ${imgs.length} · ${data.source_pdf}</span>
+              <button type="button" onclick="openXRayZoom('${src}', ${pageNo}, '${data.download_url}')" class="text-[#B91C1C] hover:underline">Zoom Full Screen ↗</button>
+            </div>
+            <img
+              src="${src}"
+              alt="Red-Lined Hospital Bill Page ${pageNo}"
+              onclick="openXRayZoom('${src}', ${pageNo}, '${data.download_url}')"
+              class="w-full h-auto cursor-zoom-in block bg-white"
+            />
+          </div>
+        `;
+      }).join('');
+
+      if (wrap) wrap.classList.remove('hidden');
+      btn.textContent = 'Refresh X-Ray';
+    } catch (err) {
+      if (sub) sub.textContent = 'X-Ray error: ' + err.message;
+      if (pill) pill.textContent = 'Error';
+      btn.textContent = 'Retry X-Ray';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+</script>
+
+
+<style id="bill-xray-dark-fix">
+  .dark #bill-xray-card, .dark-mode #bill-xray-card, [data-theme="dark"] #bill-xray-card {
+    background: #160B0D !important;
+    border-color: rgba(239, 68, 68, 0.35) !important;
+  }
+  .dark #bill-xray-card .text-\[\#B91C1C\], .dark-mode #bill-xray-card .text-\[\#B91C1C\], [data-theme="dark"] #bill-xray-card .text-\[\#B91C1C\] {
+    color: #FCA5A5 !important;
+  }
+  .dark #xray-meta-pill, .dark-mode #xray-meta-pill, [data-theme="dark"] #xray-meta-pill {
+    background: #271215 !important;
+    color: #FCA5A5 !important;
+    border-color: rgba(239, 68, 68, 0.38) !important;
+  }
+  .dark #xray-subtitle, .dark-mode #xray-subtitle, [data-theme="dark"] #xray-subtitle {
+    color: #D4D4D8 !important;
+  }
+  .dark #xray-pages > div, .dark-mode #xray-pages > div, [data-theme="dark"] #xray-pages > div {
+    background: #111114 !important;
+    border-color: #27272A !important;
+  }
+  .dark #xray-pages > div > div:first-child, .dark-mode #xray-pages > div > div:first-child, [data-theme="dark"] #xray-pages > div > div:first-child {
+    background: #18181B !important;
+    border-color: #27272A !important;
+    color: #E4E4E7 !important;
+  }
+  .dark #xray-pages button, .dark-mode #xray-pages button, [data-theme="dark"] #xray-pages button {
+    color: #FCA5A5 !important;
+  }
+</style>
 </body>
 </html>

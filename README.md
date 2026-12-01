@@ -1,3 +1,89 @@
+<!-- WHACKIEST-README:START -->
+# DietCode-ClaimBack-MCP
+
+> **Detected Project Profile:** **Fintech / InsurTech** | **AI / NLP** | **Developer Tool / MCP Server** | **Web Application**
+
+## What This Project Does
+
+Indian health insurance policyholders routinely face unfair claim rejections, duplicate charges on itemized hospital bills, opaque policy exclusions, and missed IRDAI statutory deadlines. Generic LLMs hallucinate financial/regulatory calculations and expose sensitive patient PII.
+
+ClaimBack MCP solves this with a privacy-first, deterministic Model Context Protocol (MCP) assistant that parses digital hospital bills, verifies continuous coverage via read-only Google Drive OAuth, audits claims against IRDAI 2024 rules, redacts PII locally before generating multilingual audio briefs (English, Hindi, Kannada), stores audit records locally with 1-click DPDP erasure, and gates Gmail grievance drafts and Calendar SLA reminders behind strict Human-in-the-Loop (HITL) approval.
+
+## Verified Technology Stack
+
+`fastapi` · `fastmcp` · `google-api-python-client` · `google-auth-httplib2` · `google-auth-oauthlib` · `presidio-analyzer` · `presidio-anonymizer` · `pydantic` · `pymupdf` · `python-dotenv` · `python-multipart` · `rapidfuzz` · `spacy` · `uvicorn`
+
+## Financial & Regulatory Workflow
+- **Deterministic Auditing:** Executes verifiable rule and duplicate-charge checks in code rather than relying on LLM arithmetic.
+- **Compliance & Data Protection:** Separates sensitive financial/medical records from external calls, applies local PII redaction, and enforces explicit Human-in-the-Loop (HITL) approval before any outbound escalation.
+- **Auditability & Erasure:** Maintains traceable audit records with instant deletion support for user data control.
+
+## AI, NLP & Privacy Pipeline
+- **Detected Intelligence & Matching Libraries:** `presidio-analyzer`, `presidio-anonymizer`, `rapidfuzz`, `spacy`
+- **Privacy Boundary:** Personal identifiers are scrubbed locally prior to external voice or language API invocations.
+- **Validation Strategy:** Combines deterministic rule verification with automated unit test checks (`tests/`).
+
+## MCP Tools & Developer Integrations
+Exposed tool endpoints discovered directly from source code:
+- `calendar_sla_tracker()`
+- `drive_policy_fetcher()`
+- `gmail_draft_escalator()`
+- `irdai_rule_auditor()`
+
+### Git Commit Classification Hook
+```bash
+python3 whackiest_tools/install_hooks.py
+```
+
+## Web Application & API Usage
+```bash
+pip install -r requirements.txt
+uvicorn api:app --reload
+```
+Open `http://127.0.0.1:8000` in your browser.
+
+### Discovered API Endpoints
+- `DELETE /api/vault/{record_id}`
+- `GET /`
+- `GET /api/case/{case_id}`
+- `GET /api/mcp/drive-sync`
+- `GET /api/vault`
+- `POST /api/approve`
+- `POST /api/audit`
+- `POST /api/audit-upload`
+
+
+## Repository Modules
+
+- `.github/workflows/personalized-readme.yml`
+- `api.py`
+- `demo_run.py`
+- `frontend/index.html`
+- `google_tools.py`
+- `mcp_server/__init__.py`
+- `mcp_server/auditor.py`
+- `mcp_server/pdf_parser.py`
+- `mcp_server/server.py`
+- `privacy_mask.py`
+- `voice_elevenlabs.py`
+- `whackiest_tools/commit_classifier.py`
+
+## Recent Engineering Activity
+
+- `whack: add intelligent wHACKiest commit classifier and Git hook installer`
+- `Merge pull request #6 from armit26/VoidxAyush-patch-2`
+- `Merge pull request #5 from armit26/VoidxAyush-patch-1`
+- `Merge pull request #8 from armit26/feat/live-vault-wiring`
+- `Wire live PDF upload, SQLite DPDP vault, and Google MCP actions to UI`
+- `Merge pull request #7 from armit26/feat/mcp-oauth`
+- `Revise SECURITY.md to enhance security and privacy policy`
+- `Wire live Google Drive, Gmail Draft, and Calendar SLA tools into MCP server`
+<!-- WHACKIEST-README:END -->
+
+---
+
+## Preserved Project Notes
+
 # ClaimBack MCP
 
 An MCP-powered health insurance claims auditor and human-approved appeal assistant for Indian families.

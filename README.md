@@ -70,13 +70,13 @@ Open `http://127.0.0.1:8000` in your browser.
 
 ## Recent Engineering Activity
 
+- `Merge pull request #20 from armit26/whack/wire-policy-parser-and-privacy`
+- `polish: improve UI in api.py, index.html`
+- `Merge pull request #18 from armit26/bot/update-readme`
+- `scribble: update personalized README [skip ci]`
 - `Merge pull request #16 from armit26/feat/privacy-mask`
 - `Add spaCy-safe privacy masking wrapper`
 - `Merge pull request #15 from armit26/bot/update-readme`
-- `scribble: update personalized README [skip ci]`
-- `Merge pull request #14 from armit26/feat/elevenlabs-mp3-clips`
-- `Add generated multilingual ElevenLabs audio clips`
-- `Merge pull request #13 from armit26/bot/update-readme`
 - `scribble: update personalized README [skip ci]`
 <!-- WHACKIEST-README:END -->
 

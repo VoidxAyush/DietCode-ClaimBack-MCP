@@ -23,4 +23,4 @@ out/
 client_secret*.json
 .env.*
 !.env.example
-uploads/
+uploads/venv/

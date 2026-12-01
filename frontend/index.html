@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClaimBack Audit · Case #CB-204</title>
+  <title>ClaimBack MCP · Health Insurance Claim Auditor</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -75,7 +75,6 @@
   <!-- Full-Width Top Navigation Bar -->
   <header class="w-full bg-white/90 backdrop-blur border-b border-gray-200/80 sticky top-0 z-30">
     <div class="w-full max-w-[1600px] mx-auto px-5 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <!-- Brand -->
       <div class="flex items-center gap-3">
         <div class="h-9 w-9 rounded-full bg-[#EAFBF0] flex items-center justify-center shrink-0">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -87,12 +86,11 @@
         <div class="flex items-center gap-2.5">
           <span class="font-extrabold text-[17px] tracking-tight text-[#1A1E66]">ClaimBack MCP</span>
           <span class="hidden sm:inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#1A1E66]">
-            Team Diet Code · Track 1
+            Team Diet Code · Live MCP Build
           </span>
         </div>
       </div>
 
-      <!-- Center Live Scoped MCP Pills -->
       <div class="hidden xl:flex items-center gap-2 text-[11.5px] font-semibold text-gray-600">
         <span class="px-3 py-1.5 rounded-full bg-[#F8FAFC] border border-gray-200/80 flex items-center gap-1.5">
           <span class="h-2 w-2 rounded-full bg-[#15803D]"></span>Drive MCP: Read-Only
@@ -105,11 +103,10 @@
         </span>
       </div>
 
-      <!-- Action Controls -->
       <div class="flex items-center gap-2">
-        <button onclick="runLiveScanAnimation()" class="text-xs font-bold px-3.5 py-2 rounded-full bg-[#EAFBF0] hover:bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] transition flex items-center gap-1.5">
-          <span class="h-2 w-2 rounded-full bg-[#15803D] animate-pulse"></span>
-          Live MCP Sync
+        <button id="drive-sync-btn" onclick="runLiveDriveSync()" class="text-xs font-bold px-3.5 py-2 rounded-full bg-[#EAFBF0] hover:bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] transition flex items-center gap-1.5">
+          <span class="h-2 w-2 rounded-full bg-[#15803D]"></span>
+          Live Drive Sync
         </button>
         <button onclick="toggleMcpModal()" class="text-xs font-bold px-3.5 py-2 rounded-full bg-white hover:bg-[#EEF2FF] text-[#1A1E66] border border-[#C7D2FE] transition">
           MCP Tools (4)
@@ -124,17 +121,14 @@
     </div>
   </header>
 
-  <!-- Live MCP Sync Toast -->
+  <!-- Live Google Drive Sync Banner -->
   <div id="sync-banner" class="hidden w-full max-w-[1600px] mx-auto px-5 lg:px-8 pt-4">
-    <div class="bg-[#1A1E66] text-white rounded-2xl px-5 py-3 text-xs font-semibold flex items-center justify-between shadow-md">
-      <div class="flex items-center gap-3">
-        <svg class="animate-spin h-4 w-4 text-emerald-300" viewBox="0 0 24 24" fill="none">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-          <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
-        </svg>
-        <span id="sync-step-text">Connecting FastMCP tools...</span>
+    <div class="bg-[#1A1E66] text-white rounded-2xl px-5 py-3 text-xs font-semibold flex items-center justify-between gap-4 shadow-md">
+      <div class="flex items-center gap-3 min-w-0">
+        <span id="sync-spinner" class="h-2.5 w-2.5 rounded-full bg-emerald-400 shrink-0 animate-pulse"></span>
+        <span id="sync-step-text" class="truncate">Querying Google Drive OAuth (drive.readonly)...</span>
       </div>
-      <span class="text-[11px] text-indigo-200">Zero Autonomous Sending Enforced</span>
+      <button onclick="document.getElementById('sync-banner').classList.add('hidden')" class="text-[11px] text-indigo-200 hover:text-white shrink-0">Dismiss</button>
     </div>
   </div>
 
@@ -142,12 +136,12 @@
   <main class="flex-1 w-full max-w-[1600px] mx-auto px-5 lg:px-8 py-6">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-      <!-- LEFT PANE (7 Cols): THE EXACT PPT AUDIT CARD + 6-YR DRIVE CHAIN -->
+      <!-- LEFT PANE (7 Cols): AUDIT WORKSPACE + DRIVE VERIFICATION + DPDP VAULT -->
       <div class="lg:col-span-7 space-y-5">
 
         <section class="bg-white rounded-[26px] p-6 sm:p-7 cb-card-shadow border border-white space-y-4">
 
-          <!-- Card Header (Exact PPT Match) -->
+          <!-- Card Header -->
           <div class="flex items-start justify-between gap-4 pb-1">
             <div class="flex items-start gap-3">
               <div class="mt-0.5 shrink-0">
@@ -158,10 +152,13 @@
               </div>
               <div>
                 <h1 class="text-[24px] sm:text-[27px] font-extrabold text-[#1A1E66] tracking-tight leading-tight">
-                  ClaimBack Audit · Case <span id="card-case-id">#CB-204</span>
+                  ClaimBack Audit · <span id="card-case-id">Ready</span>
                 </h1>
                 <p class="text-xs sm:text-[13px] font-medium text-gray-500 mt-0.5">
-                  <span id="card-patient">Rajesh Sharma</span> · <span id="card-insurer">Sample Health Insurance Co.</span> · Policy <span id="card-policy">—</span>
+                  <span id="card-patient">Upload a hospital bill PDF or run sample case #CB-204</span>
+                  <span id="card-meta-sep" class="hidden"> · </span>
+                  <span id="card-insurer"></span>
+                  <span id="card-policy-wrap" class="hidden"> · Policy <span id="card-policy">—</span></span>
                 </p>
               </div>
             </div>
@@ -173,36 +170,41 @@
                   HITL GATE LOCKED
                 </span>
               </div>
-              <button id="run-audit-btn" type="button" onclick="runAuditFromButton()" class="text-xs font-bold px-3.5 py-2 rounded-full bg-[#1A1E66] hover:bg-[#131652] disabled:opacity-60 text-white transition">
+              <button id="run-audit-btn" type="button" onclick="runAuditFromButton()" class="text-xs font-bold px-4 py-2 rounded-full bg-[#1A1E66] hover:bg-[#131652] disabled:opacity-60 text-white transition shadow-sm">
                 Run Audit
               </button>
-              <span id="audit-action-status" class="text-[11px] text-gray-500" role="status" aria-live="polite"></span>
+              <span id="audit-action-status" class="text-[11px] text-gray-500 text-right" role="status" aria-live="polite">Awaiting audit run</span>
             </div>
           </div>
 
+          <!-- Real PDF Upload Controls -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="rounded-[16px] bg-[#F8FAFC] border border-gray-200/80 p-4">
-              <label for="claim-pdf" class="block text-sm font-bold text-[#1A1E66]">Upload a claim PDF</label>
-              <p class="mt-1 text-[11px] text-gray-500">Choose a PDF to preview locally. It is not sent to a server.</p>
+              <label for="claim-pdf" class="block text-sm font-bold text-[#1A1E66]">1. Upload Hospital Bill PDF</label>
+              <p class="mt-1 text-[11px] text-gray-500">Parsed live via PyMuPDF + RapidFuzz and stored in the local DPDP vault.</p>
               <div class="mt-3 flex flex-wrap items-center gap-3">
                 <input id="claim-pdf" name="claim_pdf" type="file" accept=".pdf,application/pdf" onchange="handlePdfSelection('claim')" class="block w-full text-xs text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-[#EEF2FF] file:px-3 file:py-2 file:font-bold file:text-[#1A1E66] hover:file:bg-[#E0E7FF]" />
-                <span id="claim-pdf-selection-status" class="text-xs text-gray-500" role="status" aria-live="polite">No PDF selected</span>
+                <span id="claim-pdf-selection-status" class="text-xs text-gray-500" role="status" aria-live="polite">No bill PDF selected (will audit demo #CB-204)</span>
                 <a id="claim-pdf-preview-link" class="hidden text-xs font-bold text-[#1A1E66] underline" target="_blank" rel="noreferrer">Preview PDF</a>
               </div>
             </div>
             <div class="rounded-[16px] bg-[#F8FAFC] border border-gray-200/80 p-4">
-              <label for="policy-pdf" class="block text-sm font-bold text-[#1A1E66]">Upload a health insurance policy</label>
-              <p class="mt-1 text-[11px] text-gray-500">Choose a policy PDF to preview locally. It is not sent to a server.</p>
+              <label for="policy-pdf" class="block text-sm font-bold text-[#1A1E66]">2. Upload Policy Schedule PDF (Optional)</label>
+              <p class="mt-1 text-[11px] text-gray-500">Optional local override; otherwise fetched live from Google Drive MCP.</p>
               <div class="mt-3 flex flex-wrap items-center gap-3">
                 <input id="policy-pdf" name="policy_pdf" type="file" accept=".pdf,application/pdf" onchange="handlePdfSelection('policy')" class="block w-full text-xs text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-[#EEF2FF] file:px-3 file:py-2 file:font-bold file:text-[#1A1E66] hover:file:bg-[#E0E7FF]" />
-                <span id="policy-pdf-selection-status" class="text-xs text-gray-500" role="status" aria-live="polite">No PDF selected</span>
+                <span id="policy-pdf-selection-status" class="text-xs text-gray-500" role="status" aria-live="polite">Using Google Drive MCP policy</span>
                 <a id="policy-pdf-preview-link" class="hidden text-xs font-bold text-[#1A1E66] underline" target="_blank" rel="noreferrer">Preview PDF</a>
               </div>
             </div>
           </div>
 
+          <!-- Insurance Claim Summary (Empty until Run Audit) -->
           <section aria-labelledby="claim-summary-title" class="rounded-[16px] bg-white border border-gray-200/80 p-4">
-            <h2 id="claim-summary-title" class="text-sm font-extrabold text-[#1A1E66] mb-3">Insurance Claim Summary</h2>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 id="claim-summary-title" class="text-sm font-extrabold text-[#1A1E66]">Insurance Claim Summary</h2>
+              <span id="summary-bill-source" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500">Not audited yet</span>
+            </div>
             <div class="grid grid-cols-2 md:grid-cols-5 gap-2.5">
               <div class="rounded-xl bg-[#F8FAFC] border border-gray-100 p-3">
                 <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Policyholder</div>
@@ -221,23 +223,23 @@
                 <div id="summary-claim-amount" class="mt-1 text-xs font-bold text-gray-900">—</div>
               </div>
               <div class="rounded-xl bg-[#F8FAFC] border border-gray-100 p-3 col-span-2 md:col-span-1">
-                <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Policy coverage period</div>
+                <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Coverage period</div>
                 <div id="summary-coverage-period" class="mt-1 text-xs font-bold text-gray-900">—</div>
               </div>
             </div>
           </section>
 
-          <!-- ROW 1: RED INSURER REJECTION · GMAIL MCP -->
+          <!-- ROW 1: BILL & DENIAL SUMMARY -->
           <button onclick="focusEvidenceTab('bill')" id="card-red-row" class="w-full text-left rounded-[16px] bg-[#FFF1F1] hover:bg-[#FFE8E8] border-2 border-[#FEE2E2] px-5 py-4 transition flex items-center justify-between gap-4 group">
             <div class="space-y-1">
               <div class="text-[11.5px] font-extrabold uppercase tracking-wider text-[#B91C1C]">
-                INSURER REJECTION · GMAIL MCP
+                HOSPITAL BILL & REJECTION AUDIT
               </div>
               <div id="red-headline" class="text-[18px] sm:text-[20px] font-bold text-[#111827] leading-snug">
-                ₹7.85L denied: Alleged undisclosed pre-existing illness.
+                No audit run yet
               </div>
               <div id="red-subline" class="text-xs font-semibold text-[#991B1B]/80">
-                + ₹8,600 duplicate hospital bill charges flagged by RapidFuzz → Inspect bill on right
+                Upload a hospital bill PDF above or click Run Audit to extract line items & scan duplicates.
               </div>
             </div>
             <span class="text-xs font-bold text-[#B91C1C] bg-white/80 px-3 py-1.5 rounded-full shrink-0 group-hover:bg-white transition">
@@ -245,25 +247,25 @@
             </span>
           </button>
 
-          <!-- ROW 2: GREEN IRDAI 2024 BREACH · DRIVE MCP -->
+          <!-- ROW 2: IRDAI 2024 COMPLIANCE -->
           <button onclick="focusEvidenceTab('rules')" id="card-green-row" class="w-full text-left rounded-[16px] bg-[#EAFBF0] hover:bg-[#E0F7E8] border-2 border-[#BBF7D0] px-5 py-4 transition flex items-center justify-between gap-4 group">
             <div class="space-y-1">
               <div class="text-[11.5px] font-extrabold uppercase tracking-wider text-[#15803D]">
-                IRDAI 2024 BREACH · DRIVE MCP
+                IRDAI 2024 RULE ENGINE · DRIVE MCP
               </div>
               <div id="green-headline" class="text-[18px] sm:text-[20px] font-bold text-[#111827] leading-snug">
-                6-yr renewals found → 60-Mo Moratorium violated.
+                Awaiting IRDAI 2024 compliance check
               </div>
               <div id="green-subline" class="text-xs font-semibold text-[#166534]/80">
-                4 deterministic IRDAI 2024 Master Circular breaches verified → Inspect clauses on right
+                Deterministic Python checks run when you click Run Audit.
               </div>
             </div>
-            <span class="text-xs font-bold text-[#15803D] bg-white/80 px-3 py-1.5 rounded-full shrink-0 group-hover:bg-white transition">
-              4 Clauses →
+            <span id="green-cta-badge" class="text-xs font-bold text-[#15803D] bg-white/80 px-3 py-1.5 rounded-full shrink-0 group-hover:bg-white transition">
+              Clauses →
             </span>
           </button>
 
-          <!-- ROW 3: WARM ORANGE ELEVENLABS AUDIO BRIEF (With Honest Fallback Label) -->
+          <!-- ROW 3: MULTILINGUAL AUDIO BRIEF (ElevenLabs MP3 + Fallback) -->
           <div class="rounded-[16px] bg-[#FFF7EB] border border-[#FDE6C4] px-5 py-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <button onclick="toggleAudio()" class="flex items-center gap-3 text-left group">
@@ -276,26 +278,25 @@
                 </div>
                 <div>
                   <div class="flex items-center gap-2.5">
-                    <span class="text-[16.5px] font-bold text-[#B45309]">ElevenLabs Audio Brief</span>
+                    <span class="text-[16.5px] font-bold text-[#B45309]">Vernacular Audio Brief</span>
                     <div id="eq-bars" class="flex items-center gap-[2.5px] h-4">
                       <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
                     </div>
                   </div>
                   <span id="audio-control-label" class="sr-only">Play brief</span>
                   <div id="audio-status-sub" class="text-[11px] font-semibold text-[#92400E]/85">
-                    ElevenLabs Multilingual v2 · Offline Web-Speech Fallback · Tap to play
+                    Run audit first to generate EN / हिंदी / ಕನ್ನಡ brief
                   </div>
                 </div>
               </button>
 
-              <!-- Exact PPT Language Selector -->
               <div class="flex items-center gap-1 text-[14px] font-bold text-[#1F2937]">
                 <button onclick="setLang('EN')" id="lbtn-EN" class="px-2.5 py-1 rounded-lg bg-[#FDE6C4] text-[#9A3412] transition">EN</button>
                 <span class="text-[#D97706]/60">·</span>
                 <button onclick="setLang('HI')" id="lbtn-HI" class="px-2.5 py-1 rounded-lg hover:bg-[#FDE6C4]/60 text-[#374151] transition">हिंदी</button>
                 <span class="text-[#D97706]/60">·</span>
                 <button onclick="setLang('KN')" id="lbtn-KN" class="px-2.5 py-1 rounded-lg hover:bg-[#FDE6C4]/60 text-[#374151] transition">ಕನ್ನಡ</button>
-                <span id="audio-timer" class="ml-1.5 text-xs font-semibold text-[#92400E]">(0:28)</span>
+                <span id="audio-timer" class="ml-1.5 text-xs font-semibold text-[#92400E]">(0:00)</span>
                 <button type="button" onclick="stopAudio()" class="ml-1 rounded-lg px-2 py-1 text-xs text-[#92400E] hover:bg-[#FDE6C4]" aria-label="Stop audio brief">Stop</button>
               </div>
             </div>
@@ -304,17 +305,19 @@
               <div class="w-full h-1.5 rounded-full bg-[#FDE6C4] overflow-hidden">
                 <div id="audio-progress" class="h-full bg-[#C2410C] rounded-full transition-all duration-300" style="width: 0%;"></div>
               </div>
-              <p id="audio-transcript" class="text-[12.5px] text-[#78350F] leading-relaxed font-medium"></p>
+              <p id="audio-transcript" class="text-[12.5px] text-[#78350F] leading-relaxed font-medium">
+                Audio summary will appear here after running the audit.
+              </p>
             </div>
           </div>
 
-          <!-- ROW 4: BIG NAVY APPROVE BUTTON + GREY EDIT BUTTON -->
+          <!-- ROW 4: HITL APPROVE BUTTON + EDIT -->
           <div class="pt-1 flex items-center gap-3">
-            <button id="approve-cta" onclick="approveAndGenerate()" class="flex-1 py-4 px-6 rounded-[15px] bg-[#1A1E66] hover:bg-[#131652] active:scale-[0.995] text-white font-bold text-[16px] sm:text-[17.5px] transition flex items-center justify-center gap-2.5 shadow-md">
+            <button id="approve-cta" disabled onclick="approveAndGenerate()" class="flex-1 py-4 px-6 rounded-[15px] bg-[#1A1E66] hover:bg-[#131652] disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.995] text-white font-bold text-[16px] sm:text-[17.5px] transition flex items-center justify-center gap-2.5 shadow-md">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="20 6 9 17 4 12"/>
               </svg>
-              <span id="approve-cta-label">Approve Gmail Draft + 14-Day Clock</span>
+              <span id="approve-cta-label">Approve Gmail Draft + 14-Day Calendar Clock</span>
             </button>
 
             <button onclick="handleEditClick()" class="py-4 px-7 rounded-[15px] bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#1F2937] font-bold text-[16px] transition shrink-0">
@@ -323,34 +326,53 @@
           </div>
         </section>
 
-        <!-- Compact 6-Year Google Drive Renewal Verification Strip -->
-        <section class="bg-white rounded-[22px] p-5 cb-card-shadow border border-white">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <!-- Google Drive Continuous Renewal Strip -->
+        <section class="bg-white rounded-[22px] p-5 cb-card-shadow border border-white space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="h-2.5 w-2.5 rounded-full bg-[#15803D]"></span>
-              <h2 class="text-xs font-extrabold uppercase tracking-wider text-[#1A1E66]">Google Drive MCP · Continuous Renewal Verification</h2>
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-[#1A1E66]">Google Drive MCP · Policy & Renewal Verification</h2>
             </div>
-            <span id="drive-months-pill" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#EAFBF0] text-[#15803D]">
-              72 Continuous Months · Moratorium Protected
+            <span id="drive-months-pill" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500">
+              Pending Audit
             </span>
+          </div>
+          <div id="drive-live-status" class="text-xs text-gray-500 bg-[#F8FAFC] border border-gray-100 rounded-xl px-3.5 py-2.5">
+            Click <strong>Live Drive Sync</strong> above to verify real OAuth access to your Google Drive policy PDF.
           </div>
           <div id="renewal-pills" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
         </section>
 
+        <!-- Local SQLite DPDP Audit Vault (With Working 1-Click Purge) -->
+        <section class="bg-white rounded-[22px] p-5 cb-card-shadow border border-white space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-[#1A1E66]"></span>
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-[#1A1E66]">DPDP Audit Vault · Local SQLite + Ephemeral Storage</h2>
+            </div>
+            <span id="vault-count-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#1A1E66]">
+              0 stored uploads
+            </span>
+          </div>
+          <div id="vault-status-msg" class="text-[11.5px] text-gray-500">
+            Uploaded bill PDFs are hashed (SHA-256) and stored locally in gitignored storage with instant 1-click DPDP erasure.
+          </div>
+          <div id="vault-list" class="space-y-2"></div>
+        </section>
+
       </div>
 
-      <!-- RIGHT PANE (5 Cols): LIVE EVIDENCE INSPECTOR + SIDE-BY-SIDE HITL DRAFT / SLA PANEL -->
+      <!-- RIGHT PANE (5 Cols): LIVE EVIDENCE INSPECTOR + HITL DRAFT / SLA PANEL -->
       <div class="lg:col-span-5 space-y-5">
 
         <section class="bg-white rounded-[26px] cb-card-shadow border border-white overflow-hidden">
-          <!-- Tab Bar -->
           <div class="px-5 pt-4 pb-3 border-b border-gray-100 flex items-center justify-between gap-2 flex-wrap">
             <div class="inline-flex bg-[#F3F4F6] p-1 rounded-xl text-xs font-bold">
-              <button onclick="focusEvidenceTab('rules')" id="rtab-rules" class="px-3.5 py-1.5 rounded-lg bg-white text-[#1A1E66] shadow-2xs transition">
-                IRDAI Clauses (<span id="tab-breach-num">4</span>)
+              <button onclick="focusEvidenceTab('rules')" id="rtab-rules" class="px-3.5 py-1.5 rounded-lg bg-white text-[#1A1E66] shadow-2xs transition flex items-center gap-1.5">
+                IRDAI Clauses (<span id="tab-breach-num">0</span>)
               </button>
-              <button onclick="focusEvidenceTab('bill')" id="rtab-bill" class="px-3.5 py-1.5 rounded-lg text-gray-500 hover:text-gray-900 transition">
-                Bill Audit (₹8.6k)
+              <button onclick="focusEvidenceTab('bill')" id="rtab-bill" class="px-3.5 py-1.5 rounded-lg text-gray-500 hover:text-gray-900 transition flex items-center gap-1.5">
+                <span id="tab-bill-badge">Bill Audit</span>
               </button>
               <button onclick="focusEvidenceTab('draft')" id="rtab-draft" class="px-3.5 py-1.5 rounded-lg text-gray-500 hover:text-gray-900 transition flex items-center gap-1.5">
                 <span id="draft-tab-dot" class="h-1.5 w-1.5 rounded-full bg-[#B91C1C]"></span>
@@ -359,33 +381,39 @@
             </div>
           </div>
 
-          <!-- TAB 1: 5 DETERMINISTIC IRDAI 2024 CLAUSES -->
-          <div id="pane-rules" class="p-5 space-y-2.5 max-h-[600px] overflow-y-auto soft-scroll">
+          <!-- TAB 1: IRDAI 2024 CLAUSES -->
+          <div id="pane-rules" class="p-5 space-y-2.5 max-h-[640px] overflow-y-auto soft-scroll">
             <div class="flex items-center justify-between text-xs pb-1">
               <span class="font-bold text-gray-500">Deterministic Python Engine · May & Sep 2024 Circulars</span>
-              <span id="rules-summary-badge" class="font-extrabold text-[#B91C1C]">4 VIOLATED</span>
+              <span id="rules-summary-badge" class="font-extrabold text-gray-400">NOT RUN</span>
             </div>
-            <div id="irdai-clauses-list" class="space-y-2.5"></div>
+            <div id="irdai-clauses-list" class="space-y-2.5">
+              <div class="rounded-2xl bg-[#F8FAFC] border border-dashed border-gray-200 p-6 text-center text-xs text-gray-500">
+                Click <strong>Run Audit</strong> to evaluate all 5 deterministic IRDAI 2024 rules.
+              </div>
+            </div>
           </div>
 
           <!-- TAB 2: RAPIDFUZZ HOSPITAL BILL AUDIT -->
-          <div id="pane-bill" class="hidden p-5 space-y-4 max-h-[600px] overflow-y-auto soft-scroll">
+          <div id="pane-bill" class="hidden p-5 space-y-4 max-h-[640px] overflow-y-auto soft-scroll">
             <div class="rounded-2xl bg-[#FFF1F1] border border-[#FECACA] p-4 flex items-center justify-between">
               <div>
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#B91C1C]">RapidFuzz Duplicate Detection</div>
-                <div class="text-sm font-bold text-gray-900 mt-0.5">2 repeated consumable line items flagged</div>
+                <div id="bill-dupe-subtitle" class="text-sm font-bold text-gray-900 mt-0.5">Awaiting bill extraction</div>
               </div>
-              <div id="bill-total-badge" class="text-xl font-extrabold text-[#B91C1C]">₹8,600</div>
+              <div id="bill-total-badge" class="text-xl font-extrabold text-[#B91C1C]">₹0</div>
             </div>
             <div id="dupe-list" class="space-y-2.5"></div>
             <div class="pt-2 border-t border-gray-100">
-              <div class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400 mb-2">Full Scanned Hospital Bill Items</div>
-              <div id="full-bill-list" class="divide-y divide-gray-100 text-xs"></div>
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400 mb-2">Extracted Hospital Bill Line Items</div>
+              <div id="full-bill-list" class="divide-y divide-gray-100 text-xs">
+                <div class="py-4 text-center text-gray-400">Run audit to inspect parsed bill rows.</div>
+              </div>
             </div>
           </div>
 
-          <!-- TAB 3: HITL LOCKED PREVIEW → UNLOCKS INTO GMAIL DRAFT & 3 CALENDAR SLAs -->
-          <div id="pane-draft" class="hidden p-5 space-y-4 max-h-[620px] overflow-y-auto soft-scroll">
+          <!-- TAB 3: HITL LOCKED PREVIEW -> UNLOCKS INTO LIVE GMAIL DRAFT & CALENDAR SLAs -->
+          <div id="pane-draft" class="hidden p-5 space-y-4 max-h-[660px] overflow-y-auto soft-scroll">
             <div id="draft-locked-state" class="rounded-2xl bg-[#F8FAFC] border-2 border-dashed border-gray-200 p-7 text-center space-y-3">
               <div class="h-12 w-12 rounded-2xl bg-[#FFF1F1] text-[#B91C1C] mx-auto flex items-center justify-center">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -395,14 +423,14 @@
               <div class="text-xs font-extrabold uppercase tracking-wider text-[#B91C1C]">BLOCKED_BY_HITL_GATE</div>
               <h3 class="text-base font-extrabold text-[#1A1E66]">Zero Autonomous Sending Enforced</h3>
               <p class="text-xs text-gray-500 max-w-sm mx-auto leading-relaxed">
-                Click <strong>Approve Gmail Draft + 14-Day Clock</strong> on the left card to unlock your editable GRO grievance draft and schedule 3 Calendar SLA clocks.
+                Run the audit first, review the findings, then click <strong>Approve Gmail Draft + 14-Day Calendar Clock</strong> to save a live Gmail draft and schedule your Calendar SLA event.
               </p>
-              <button onclick="approveAndGenerate()" class="mt-1 px-5 py-2.5 rounded-xl bg-[#1A1E66] hover:bg-[#131652] text-white text-xs font-bold transition">
-                Authorize & Unlock Now
-              </button>
             </div>
 
             <div id="draft-unlocked-state" class="hidden space-y-4 pop-in">
+              <!-- Real Live Google OAuth Confirmation Box -->
+              <div id="live-google-proof" class="rounded-2xl bg-[#EAFBF0] border border-[#BBF7D0] p-3.5 text-xs space-y-1.5"></div>
+
               <div class="rounded-2xl border border-gray-200 overflow-hidden">
                 <div class="bg-[#1A1E66] text-white px-4 py-3 flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2">
@@ -426,8 +454,8 @@
 
               <div class="space-y-2">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-extrabold text-[#1A1E66]">Calendar MCP · 3 SLA Clocks Active</span>
-                  <span class="text-[10.5px] font-bold text-[#15803D]">✓ Scheduled</span>
+                  <span class="text-xs font-extrabold text-[#1A1E66]">Calendar MCP · Statutory SLA Clocks</span>
+                  <span class="text-[10.5px] font-bold text-[#15803D]">✓ Active</span>
                 </div>
                 <div id="sla-cards" class="space-y-2"></div>
               </div>
@@ -439,7 +467,6 @@
 
     </div>
 
-    <!-- Safe Positioning Footer -->
     <footer class="mt-6 pt-4 border-t border-gray-200/70 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-gray-400 font-medium">
       <span>ClaimBack MCP is a clause-backed health insurance audit and appeal-drafting assistant, not formal legal advice.</span>
       <span>Policyholders can also register complaints directly on IRDAI's Bima Bharosa portal anytime.</span>
@@ -464,7 +491,7 @@
           <span id="sim-lbl-months" class="text-[#1A1E66]">72 months</span>
         </div>
         <input id="inp-months" type="range" min="12" max="96" step="12" value="72" oninput="onSimChange()" class="cb-range">
-        <p class="text-[11px] text-gray-400 mt-1.5">IRDAI 60-month Moratorium triggers at ≥ 60 months.</p>
+        <p class="text-[11px] text-gray-400 mt-1.5">IRDAI 60-month Moratorium triggers at 60 months or more.</p>
       </div>
 
       <div>
@@ -473,7 +500,7 @@
           <span id="sim-lbl-cashless" class="text-[#1A1E66]">2.5 hrs</span>
         </div>
         <input id="inp-cashless" type="range" min="0.5" max="6" step="0.5" value="2.5" oninput="onSimChange()" class="cb-range">
-        <p class="text-[11px] text-gray-400 mt-1.5">IRDAI limit: ≤ 1 hour.</p>
+        <p class="text-[11px] text-gray-400 mt-1.5">IRDAI limit: 1 hour max.</p>
       </div>
 
       <div>
@@ -482,7 +509,7 @@
           <span id="sim-lbl-discharge" class="text-[#1A1E66]">5.5 hrs</span>
         </div>
         <input id="inp-discharge" type="range" min="1" max="10" step="0.5" value="5.5" oninput="onSimChange()" class="cb-range">
-        <p class="text-[11px] text-gray-400 mt-1.5">IRDAI limit: ≤ 3 hours.</p>
+        <p class="text-[11px] text-gray-400 mt-1.5">IRDAI limit: 3 hours max.</p>
       </div>
 
       <div class="space-y-3 pt-2 border-t border-gray-100">
@@ -514,7 +541,7 @@
     </div>
   </aside>
 
-  <!-- FASTMCP TOOLS & LIVE JSON INSPECTOR MODAL (Judge Track-1 Proof) -->
+  <!-- FASTMCP TOOLS & LIVE JSON INSPECTOR MODAL -->
   <div id="mcp-modal" onclick="if(event.target===this) toggleMcpModal()" class="hidden fixed inset-0 z-50 bg-[#1A1E66]/25 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="bg-white rounded-[24px] max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden pop-in">
       <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
@@ -531,24 +558,22 @@
       </div>
 
       <div class="p-6 space-y-4 overflow-y-auto soft-scroll">
-        <!-- 4 Registered FastMCP Tools Grid -->
         <div id="mcp-tools-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
 
-        <!-- Sponsor Cloud & Voice Stack Strip -->
+        <!-- Honest Live Architecture Strip -->
         <div class="rounded-2xl bg-[#EEF2FF]/70 border border-[#C7D2FE] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="font-bold text-[#1A1E66]">Production Cloud & Voice Stack</div>
+          <div class="font-bold text-[#1A1E66]">Verified Local & OAuth Stack</div>
           <div class="text-gray-700 font-semibold">
-            AWS Lambda · AWS Textract · AWS S3 (Encrypted, 1-Click DPDP Delete) · ElevenLabs Multilingual v2
+            FastAPI + FastMCP · PyMuPDF + RapidFuzz · Local SQLite Vault (1-Click DPDP Delete) · Google OAuth (Drive/Gmail/Calendar) · Presidio + ElevenLabs v2
           </div>
         </div>
 
-        <!-- Live JSON Output from Current Audit -->
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-extrabold uppercase tracking-wider text-gray-500">Live irdai_rule_auditor() JSON Output</span>
-            <span class="font-mono-cb text-[10.5px] text-[#15803D] font-semibold">200 OK · Pydantic Validated</span>
+            <span class="font-mono-cb text-[10.5px] text-[#15803D] font-semibold">Pydantic Validated</span>
           </div>
-          <pre id="mcp-live-json" class="font-mono-cb text-[11px] bg-[#F8FAFC] border border-gray-200 rounded-2xl p-4 text-gray-800 max-h-56 overflow-auto soft-scroll leading-relaxed"></pre>
+          <pre id="mcp-live-json" class="font-mono-cb text-[11px] bg-[#F8FAFC] border border-gray-200 rounded-2xl p-4 text-gray-800 max-h-56 overflow-auto soft-scroll leading-relaxed">{ "status": "Run Audit to inspect live JSON output" }</pre>
         </div>
       </div>
     </div>
@@ -560,7 +585,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-base font-extrabold text-[#1A1E66]">DPDP-Aligned Local PII Masking</h3>
-          <p class="text-xs text-gray-500">Patient name & Policy ID are stripped locally before any LLM call</p>
+          <p class="text-xs text-gray-500">Patient name & Policy ID are stripped locally before any external voice/LLM call</p>
         </div>
         <button onclick="openPrivacyModal()" class="h-8 w-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold">✕</button>
       </div>
@@ -570,7 +595,7 @@
           <p id="pii-raw" class="text-xs font-medium text-gray-800 leading-relaxed break-words"></p>
         </div>
         <div class="rounded-2xl bg-[#EAFBF0] p-4 border border-[#D1F5DE]">
-          <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#15803D] mb-1">Outbound Masked Payload (Safe for Claude)</div>
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#15803D] mb-1">Outbound Masked Payload</div>
           <p id="pii-masked" class="text-xs font-semibold text-[#14532D] leading-relaxed break-words"></p>
         </div>
       </div>
@@ -580,17 +605,31 @@
   <script>
     let caseData = null;
     let currentAudit = null;
+    let availableVoiceClips = {};
     let currentLang = 'EN';
     let isApproved = false;
     let isPlaying = false;
     let isPaused = false;
+    let activeAudioEl = null;
     let audioInterval = null;
     let audioSeconds = 0;
     const selectedPdfUrls = { claim: null, policy: null };
 
-    const DEFAULT_AUDIO_SUB = 'ElevenLabs Multilingual v2 · Offline Web-Speech Fallback · Tap to play';
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
-    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, '0')}`;
+    }
 
     function handlePdfSelection(kind) {
       const input = document.getElementById(`${kind}-pdf`);
@@ -605,7 +644,9 @@
       preview.classList.add('hidden');
 
       if (!file) {
-        status.textContent = 'No PDF selected';
+        status.textContent = kind === 'claim'
+          ? 'No bill PDF selected (will audit demo #CB-204)'
+          : 'Using Google Drive MCP policy';
         status.className = 'text-xs text-gray-500';
         return;
       }
@@ -620,7 +661,7 @@
       selectedPdfUrls[kind] = URL.createObjectURL(file);
       preview.href = selectedPdfUrls[kind];
       preview.classList.remove('hidden');
-      status.textContent = `${file.name} · ${(file.size / (1024 * 1024)).toFixed(2)} MB · local only`;
+      status.textContent = `${file.name} · ${(file.size / (1024 * 1024)).toFixed(2)} MB · ready to parse`;
       status.className = 'text-xs font-semibold text-[#15803D]';
     }
 
@@ -629,54 +670,42 @@
       if (![year, month, day].every(Number.isFinite) || month < 1 || month > 12 || day < 1 || day > 31) {
         return `${coverageMonths} months continuous`;
       }
-
       const start = new Date(year, month - 1, day);
       const endMonthIndex = start.getMonth() + coverageMonths;
       const endYear = start.getFullYear() + Math.floor(endMonthIndex / 12);
       const endMonth = endMonthIndex % 12;
       const endDay = Math.min(start.getDate(), new Date(endYear, endMonth + 1, 0).getDate());
       const end = new Date(endYear, endMonth, endDay);
-      const formatDate = (date) => new Intl.DateTimeFormat('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      }).format(date);
-
-      return `${formatDate(start)} – ${formatDate(end)} (${coverageMonths} months)`;
+      const fmt = (d) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+      return `${fmt(start)} – ${fmt(end)} (${coverageMonths} months)`;
     }
 
     async function init() {
+      // Load metadata, registered MCP tools, available MP3s, and vault list ONLY (never auto-run audit)
       const ctxRes = await fetch('/api/case/CB-204');
       const ctx = await ctxRes.json();
       caseData = ctx.case;
+      availableVoiceClips = ctx.voice_clips || {};
 
-      const ph = caseData.policyholder;
-      document.getElementById('card-case-id').textContent = `#${caseData.case_id}`;
-      document.getElementById('card-patient').textContent = ph.name;
-      document.getElementById('card-insurer').textContent = ph.insurer;
-      document.getElementById('card-policy').textContent = ph.policy_number;
       document.getElementById('pii-raw').textContent = ctx.pii_preview.raw;
       document.getElementById('pii-masked').textContent = ctx.pii_preview.masked;
 
-      // Populate FastMCP Tools Modal directly from /api/case/CB-204
       if (ctx.mcp_server_name) {
         document.getElementById('mcp-server-badge').textContent = `${ctx.mcp_server_name} · server.py`;
       }
       document.getElementById('mcp-tools-list').innerHTML = (ctx.mcp_tools || []).map(t => `
         <div class="rounded-2xl border border-gray-200/90 bg-[#F8FAFC] p-3.5 space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-mono-cb text-xs font-semibold text-[#1A1E66]">@mcp.tool ${t.name}()</span>
-          </div>
+          <div class="font-mono-cb text-xs font-semibold text-[#1A1E66]">@mcp.tool ${escapeHtml(t.name)}()</div>
           <div>
             <span class="font-mono-cb text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-gray-200 text-[#15803D]">
-              ${t.scope}
+              ${escapeHtml(t.scope)}
             </span>
           </div>
-          <p class="text-xs text-gray-600 leading-relaxed pt-0.5">${t.desc}</p>
+          <p class="text-xs text-gray-600 leading-relaxed pt-0.5">${escapeHtml(t.desc)}</p>
         </div>
       `).join('');
 
-      await fetchAudit();
+      await refreshVaultList();
     }
 
     function getSimPayload() {
@@ -690,18 +719,48 @@
       };
     }
 
-    async function fetchAudit() {
-      const res = await fetch('/api/audit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(getSimPayload()),
-      });
-      if (!res.ok) {
-        throw new Error(`Audit request failed (${res.status})`);
+    async function fetchAudit(useUploadIfSelected = true) {
+      const claimInput = document.getElementById('claim-pdf');
+      const policyInput = document.getElementById('policy-pdf');
+      const sim = getSimPayload();
+      let res;
+
+      if (useUploadIfSelected && claimInput.files.length > 0) {
+        const formData = new FormData();
+        formData.append('claim_pdf', claimInput.files[0]);
+        if (policyInput.files.length > 0) {
+          formData.append('policy_pdf', policyInput.files[0]);
+        }
+        formData.append('case_id', sim.case_id);
+        formData.append('coverage_months', String(sim.coverage_months));
+        formData.append('cashless_hours', String(sim.cashless_hours));
+        formData.append('discharge_hours', String(sim.discharge_hours));
+        formData.append('pmc_or_crc_attached', String(sim.pmc_or_crc_attached));
+        formData.append('clauses_cited', String(sim.clauses_cited));
+
+        res = await fetch('/api/audit-upload', { method: 'POST', body: formData });
+      } else {
+        res = await fetch('/api/audit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(sim),
+        });
       }
+
+      if (!res.ok) {
+        let detail = `Audit request failed (${res.status})`;
+        try {
+          const err = await res.json();
+          if (err.detail) detail = err.detail;
+        } catch (_) {}
+        throw new Error(detail);
+      }
+
       const data = await res.json();
       currentAudit = data;
       renderAudit(data);
+      await refreshVaultList();
+      return data;
     }
 
     async function runAuditFromButton() {
@@ -709,13 +768,17 @@
       const status = document.getElementById('audit-action-status');
       button.disabled = true;
       button.textContent = 'Running Audit…';
-      status.textContent = '';
+      status.textContent = 'Executing deterministic parser & IRDAI rules…';
+      status.className = 'text-[11px] text-[#1A1E66] font-semibold text-right';
 
       try {
-        await fetchAudit();
-        status.textContent = 'Audit complete.';
+        const data = await fetchAudit(true);
+        const recNote = data.vault_record ? ` · Vault ${data.vault_record.record_id}` : '';
+        status.textContent = `Audit complete (${data.bill_items.length} bill items${recNote})`;
+        status.className = 'text-[11px] text-[#15803D] font-semibold text-right';
       } catch (error) {
         status.textContent = `Audit failed: ${error instanceof Error ? error.message : String(error)}`;
+        status.className = 'text-[11px] text-[#B91C1C] font-semibold text-right';
       } finally {
         button.disabled = false;
         button.textContent = 'Run Audit';
@@ -727,10 +790,25 @@
       const years = Math.round(rep.continuous_coverage_months / 12);
       const amountLakhs = (rep.claimed_amount_inr / 100000).toFixed(2);
       const bCount = rep.breaches.length;
-      const policyholder = caseData.policyholder;
-      document.getElementById('summary-policyholder').textContent = policyholder.name;
-      document.getElementById('summary-policy-number').textContent = policyholder.policy_number;
-      document.getElementById('summary-insurer').textContent = policyholder.insurer;
+      const ph = caseData.policyholder;
+
+      // Unlock Approve button once audit exists
+      document.getElementById('approve-cta').disabled = false;
+
+      // Header identity
+      document.getElementById('card-case-id').textContent = `Case #${rep.case_id}`;
+      document.getElementById('card-patient').textContent = ph.name;
+      document.getElementById('card-meta-sep').classList.remove('hidden');
+      document.getElementById('card-insurer').textContent = ph.insurer;
+      document.getElementById('card-policy-wrap').classList.remove('hidden');
+      document.getElementById('card-policy').textContent = ph.policy_number;
+
+      // Summary strip
+      document.getElementById('summary-bill-source').textContent = data.bill_source || 'Audited';
+      document.getElementById('summary-bill-source').className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EAFBF0] text-[#15803D]';
+      document.getElementById('summary-policyholder').textContent = ph.name;
+      document.getElementById('summary-policy-number').textContent = ph.policy_number;
+      document.getElementById('summary-insurer').textContent = ph.insurer;
       document.getElementById('summary-claim-amount').textContent = new Intl.NumberFormat('en-IN', {
         style: 'currency',
         currency: 'INR',
@@ -741,36 +819,45 @@
         rep.continuous_coverage_months,
       );
 
-      // Update Live JSON inside MCP Tools Modal
+      // Live JSON inside MCP Tools Modal
       const jsonSnapshot = {
         tool: 'irdai_rule_auditor',
         case_id: rep.case_id,
+        bill_source: data.bill_source,
+        items_extracted: (data.bill_items || []).length,
         continuous_coverage_months: rep.continuous_coverage_months,
         breaches_found: bCount,
         violated_rules: rep.breaches.map(b => b.rule_id),
         total_duplicate_overcharge_inr: rep.total_duplicate_overcharge_inr,
+        vault_record_id: data.vault_record ? data.vault_record.record_id : null,
         hitl_gate_status: isApproved ? 'APPROVED_DRAFT_ONLY' : 'BLOCKED_BY_HITL_GATE',
       };
       document.getElementById('mcp-live-json').textContent = JSON.stringify(jsonSnapshot, null, 2);
 
-      // Left Card Headlines
-      document.getElementById('red-headline').textContent = `₹${amountLakhs}L denied: Alleged undisclosed pre-existing illness.`;
+      // Red & Green Headlines
+      document.getElementById('red-headline').textContent = `₹${amountLakhs}L audited · ${rep.duplicate_charges.length} duplicate charge(s) detected.`;
       document.getElementById('red-subline').textContent =
-        `+ ₹${rep.total_duplicate_overcharge_inr.toLocaleString('en-IN')} duplicate hospital bill charges flagged by RapidFuzz → Inspect bill on right`;
+        `₹${rep.total_duplicate_overcharge_inr.toLocaleString('en-IN')} potential overcharge across ${(data.bill_items || []).length} extracted bill rows → Inspect bill on right`;
 
       const moratoriumViolated = rep.breaches.some(b => b.rule_id === 'IRDAI_MORATORIUM_60M');
       document.getElementById('green-headline').textContent = moratoriumViolated
-        ? `${years}-yr renewals found → 60-Mo Moratorium violated.`
-        : `${years}-yr renewals found → Below 60-Mo Moratorium (${bCount} other breach${bCount === 1 ? '' : 'es'}).`;
+        ? `${years}-yr renewals verified → 60-Mo Moratorium violated.`
+        : `${years}-yr renewals verified → ${bCount} IRDAI 2024 breach${bCount === 1 ? '' : 'es'} detected.`;
       document.getElementById('green-subline').textContent =
         `${bCount} deterministic IRDAI 2024 Master Circular violation${bCount === 1 ? '' : 's'} verified → Inspect clauses on right`;
+      document.getElementById('green-cta-badge').textContent = `${bCount} Clauses →`;
 
       // Right Tab Badges
       document.getElementById('tab-breach-num').textContent = bCount;
+      document.getElementById('tab-bill-badge').textContent = `Bill Audit (₹${rep.total_duplicate_overcharge_inr.toLocaleString('en-IN')})`;
       const sumBadge = document.getElementById('rules-summary-badge');
       sumBadge.textContent = bCount > 0 ? `${bCount} VIOLATED` : 'ALL COMPLIANT';
       sumBadge.className = bCount > 0 ? 'font-extrabold text-[#B91C1C]' : 'font-extrabold text-[#15803D]';
       document.getElementById('bill-total-badge').textContent = `₹${rep.total_duplicate_overcharge_inr.toLocaleString('en-IN')}`;
+      document.getElementById('bill-dupe-subtitle').textContent =
+        rep.duplicate_charges.length > 0
+          ? `${rep.duplicate_charges.length} repeated line item(s) flagged from ${data.bill_source}`
+          : `No duplicate line items flagged from ${data.bill_source}`;
 
       // 6-Yr Drive Chain
       const drivePill = document.getElementById('drive-months-pill');
@@ -791,7 +878,7 @@
           <div class="rounded-xl py-2.5 px-2 text-center border transition ${
             active ? 'bg-[#EAFBF0] border-[#86EFAC] text-[#15803D]' : 'bg-gray-50 border-gray-200 text-gray-400'
           }">
-            <div class="text-xs font-extrabold">${yr}</div>
+            <div class="text-xs font-extrabold">${escapeHtml(yr)}</div>
             <div class="text-[11px] font-semibold mt-0.5">${active ? '✓ 12 mo' : '—'}</div>
           </div>
         `;
@@ -805,42 +892,134 @@
             violated ? 'bg-[#FFF9F9] border-[#FECACA]' : 'bg-[#F6FDF8] border-[#BBF7D0]'
           }">
             <div class="flex items-start justify-between gap-3">
-              <div class="text-[13px] font-extrabold text-gray-900">${r.rule_name}</div>
+              <div class="text-[13px] font-extrabold text-gray-900">${escapeHtml(r.rule_name)}</div>
               <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0 ${
                 violated ? 'bg-[#FFF1F1] text-[#B91C1C]' : 'bg-[#EAFBF0] text-[#15803D]'
-              }">${r.status}</span>
+              }">${escapeHtml(r.status)}</span>
             </div>
-            <p class="text-xs text-gray-600 mt-1.5 leading-relaxed">${r.finding}</p>
-            <div class="text-[10.5px] font-semibold text-gray-400 mt-1.5">${r.citation}</div>
+            <p class="text-xs text-gray-600 mt-1.5 leading-relaxed">${escapeHtml(r.finding)}</p>
+            <div class="text-[10.5px] font-semibold text-gray-400 mt-1.5">${escapeHtml(r.citation)}</div>
           </div>
         `;
       }).join('');
 
-      // Duplicate Charges + Full Bill
-      document.getElementById('dupe-list').innerHTML = rep.duplicate_charges.map(d => `
-        <div class="rounded-2xl bg-white border border-[#FECACA] p-3.5 flex items-center justify-between gap-3">
-          <div>
-            <div class="text-xs font-extrabold text-gray-900">${d.item_1}</div>
-            <div class="text-xs font-semibold text-[#B91C1C] line-through mt-0.5">${d.item_2}</div>
-            <div class="text-[11px] text-gray-500 mt-0.5">${d.date} · RapidFuzz ${d.similarity_score}% match</div>
-          </div>
-          <span class="text-sm font-extrabold text-[#B91C1C] shrink-0">₹${d.amount_inr.toLocaleString('en-IN')}</span>
-        </div>
-      `).join('');
+      // Duplicate Charges + Actual Extracted Bill Rows
+      document.getElementById('dupe-list').innerHTML = rep.duplicate_charges.length
+        ? rep.duplicate_charges.map(d => `
+            <div class="rounded-2xl bg-white border border-[#FECACA] p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-extrabold text-gray-900">${escapeHtml(d.item_1)}</div>
+                <div class="text-xs font-semibold text-[#B91C1C] line-through mt-0.5">${escapeHtml(d.item_2)}</div>
+                <div class="text-[11px] text-gray-500 mt-0.5">${escapeHtml(d.date)} · RapidFuzz ${d.similarity_score}% match</div>
+              </div>
+              <span class="text-sm font-extrabold text-[#B91C1C] shrink-0">₹${Number(d.amount_inr).toLocaleString('en-IN')}</span>
+            </div>
+          `).join('')
+        : '<div class="rounded-xl bg-[#F8FAFC] p-3 text-xs text-gray-500 text-center">No duplicate line items found in this bill.</div>';
 
-      const allItems = caseData?.hospital_bill_items || [];
+      const allItems = data.bill_items || [];
       document.getElementById('full-bill-list').innerHTML = allItems.map(item => `
         <div class="py-2 flex items-center justify-between gap-3">
           <div>
-            <span class="font-semibold text-gray-800">${item.description}</span>
-            <span class="text-[10.5px] text-gray-400 ml-1.5">${item.date}</span>
+            <span class="font-semibold text-gray-800">${escapeHtml(item.description)}</span>
+            <span class="text-[10.5px] text-gray-400 ml-1.5">${escapeHtml(item.date)}</span>
           </div>
-          <span class="font-bold text-gray-700 shrink-0">₹${item.amount_inr.toLocaleString('en-IN')}</span>
+          <span class="font-bold text-gray-700 shrink-0">₹${Number(item.amount_inr).toLocaleString('en-IN')}</span>
         </div>
       `).join('');
 
-      // Audio Transcript
+      // Audio Transcript & Status
       document.getElementById('audio-transcript').textContent = rep.voice_briefs[currentLang] || '';
+      updateAudioIdleLabel();
+    }
+
+    function updateAudioIdleLabel() {
+      const hasMp3 = Boolean(availableVoiceClips[currentLang]);
+      document.getElementById('audio-status-sub').textContent = hasMp3
+        ? `ElevenLabs Multilingual v2 MP3 Ready (${currentLang}) · Tap to play`
+        : `Browser Web-Speech Fallback (${currentLang}) · Tap to play`;
+    }
+
+    async function refreshVaultList() {
+      try {
+        const res = await fetch('/api/vault');
+        const data = await res.json();
+        const records = data.records || [];
+        document.getElementById('vault-count-badge').textContent =
+          `${records.length} stored upload${records.length === 1 ? '' : 's'}`;
+
+        if (!records.length) {
+          document.getElementById('vault-list').innerHTML =
+            '<div class="rounded-xl bg-[#F8FAFC] border border-dashed border-gray-200 p-3 text-xs text-gray-400 text-center">No uploaded PDFs stored in vault yet. Upload a bill PDF and click Run Audit.</div>';
+          return;
+        }
+
+        document.getElementById('vault-list').innerHTML = records.map(r => `
+          <div class="rounded-xl bg-[#F8FAFC] border border-gray-200/80 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="font-bold text-gray-900 truncate">
+                ${escapeHtml(r.bill_filename)}
+                <span class="font-mono-cb text-[10.5px] font-semibold text-[#1A1E66] ml-1.5">${escapeHtml(r.record_id)}</span>
+              </div>
+              <div class="text-[11px] text-gray-500 mt-0.5">
+                SHA-256: <span class="font-mono-cb">${escapeHtml(r.sha256)}…</span> · ${r.items_extracted} items · ₹${Number(r.duplicate_total_inr).toLocaleString('en-IN')} dupes
+              </div>
+            </div>
+            <button onclick="deleteVaultRecord('${escapeHtml(r.record_id)}')" class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-[#FFF1F1] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] transition shrink-0">
+              1-Click DPDP Delete
+            </button>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error('Vault load error:', err);
+      }
+    }
+
+    async function deleteVaultRecord(recordId) {
+      const msg = document.getElementById('vault-status-msg');
+      try {
+        const res = await fetch(`/api/vault/${encodeURIComponent(recordId)}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Delete failed');
+        msg.textContent = `✓ Purged ${recordId}: ${data.message}`;
+        msg.className = 'text-[11.5px] font-semibold text-[#15803D]';
+        await refreshVaultList();
+      } catch (err) {
+        msg.textContent = `Delete failed: ${err instanceof Error ? err.message : String(err)}`;
+        msg.className = 'text-[11.5px] font-semibold text-[#B91C1C]';
+      }
+    }
+
+    async function runLiveDriveSync() {
+      const banner = document.getElementById('sync-banner');
+      const step = document.getElementById('sync-step-text');
+      const liveBox = document.getElementById('drive-live-status');
+      const btn = document.getElementById('drive-sync-btn');
+
+      banner.classList.remove('hidden');
+      btn.disabled = true;
+      step.textContent = 'Calling live Google Drive MCP (drive.readonly) for Policy PDF…';
+
+      try {
+        const res = await fetch('/api/mcp/drive-sync?query=Policy');
+        const data = await res.json();
+        if (data.status === 'LIVE_GOOGLE_DRIVE_SYNCED' && data.drive_file?.found) {
+          const f = data.drive_file;
+          const summary = `Live Google Drive Synced: ${f.name} (${f.preview}) · File ID: ${f.file_id}`;
+          step.textContent = `✓ ${summary}`;
+          liveBox.innerHTML = `<span class="font-bold text-[#15803D]">✓ Live Drive Verified:</span> ${escapeHtml(f.name)} · <span class="font-mono-cb text-[11px]">${escapeHtml(f.file_id)}</span> (${escapeHtml(f.preview)})`;
+          liveBox.className = 'text-xs text-[#14532D] bg-[#EAFBF0] border border-[#BBF7D0] rounded-xl px-3.5 py-2.5';
+        } else {
+          const errMsg = data.error || 'No matching policy PDF found on Drive.';
+          step.textContent = `Drive Sync Fallback: ${errMsg}`;
+          liveBox.textContent = `Drive Sync Fallback: ${errMsg}`;
+          liveBox.className = 'text-xs text-[#92400E] bg-[#FFF7EB] border border-[#FDE6C4] rounded-xl px-3.5 py-2.5';
+        }
+      } catch (err) {
+        step.textContent = `Drive sync error: ${err instanceof Error ? err.message : String(err)}`;
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     function focusEvidenceTab(tab) {
@@ -864,6 +1043,7 @@
       });
       if (currentAudit) {
         document.getElementById('audio-transcript').textContent = currentAudit.report.voice_briefs[lang] || '';
+        updateAudioIdleLabel();
       }
       if (isPlaying) {
         stopAudio();
@@ -871,7 +1051,18 @@
       }
     }
 
+    function setPlayIcon(playingNow) {
+      document.getElementById('audio-svg').innerHTML = playingNow
+        ? '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'
+        : '<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>';
+    }
+
     function stopAudio() {
+      if (activeAudioEl) {
+        activeAudioEl.pause();
+        activeAudioEl.currentTime = 0;
+        activeAudioEl = null;
+      }
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       clearInterval(audioInterval);
       isPlaying = false;
@@ -879,34 +1070,14 @@
       audioSeconds = 0;
       document.getElementById('eq-bars').classList.remove('audio-active');
       document.getElementById('audio-progress').style.width = '0%';
-      document.getElementById('audio-timer').textContent = '(0:28)';
-      document.getElementById('audio-status-sub').textContent = DEFAULT_AUDIO_SUB;
+      document.getElementById('audio-timer').textContent = '(0:00)';
       document.getElementById('audio-control-label').textContent = 'Play brief';
-      document.getElementById('audio-svg').innerHTML = `
-        <path d="M11 5L6 9H2v6h4l5 4V5z"/>
-        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-      `;
+      setPlayIcon(false);
+      if (currentAudit) updateAudioIdleLabel();
     }
 
-    function toggleAudio() {
-      if (!currentAudit || !('speechSynthesis' in window)) return;
-      if (isPlaying) {
-        if (isPaused) {
-          window.speechSynthesis.resume();
-          isPaused = false;
-          document.getElementById('audio-status-sub').textContent = `Playing ${currentLang} brief (Offline Web-Speech Fallback) · Tap to pause`;
-          document.getElementById('audio-control-label').textContent = 'Pause brief';
-          document.getElementById('audio-svg').innerHTML = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
-        } else {
-          window.speechSynthesis.pause();
-          isPaused = true;
-          document.getElementById('audio-status-sub').textContent = `Paused ${currentLang} brief · Tap to resume`;
-          document.getElementById('audio-control-label').textContent = 'Resume brief';
-          document.getElementById('audio-svg').innerHTML = '<path d="M8 5v14l11-7z"/>';
-        }
-        return;
-      }
+    function playWebSpeechFallback() {
+      if (!('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(currentAudit.report.voice_briefs[currentLang] || '');
       utter.lang = currentLang === 'HI' ? 'hi-IN' : currentLang === 'KN' ? 'kn-IN' : 'en-IN';
@@ -917,16 +1088,15 @@
         isPaused = false;
         audioSeconds = 0;
         document.getElementById('eq-bars').classList.add('audio-active');
-        document.getElementById('audio-status-sub').textContent = `Playing ${currentLang} brief (Offline Web-Speech Fallback) · Tap to pause`;
+        document.getElementById('audio-status-sub').textContent = `Playing ${currentLang} brief (Web-Speech Fallback) · Tap to pause`;
         document.getElementById('audio-control-label').textContent = 'Pause brief';
-        document.getElementById('audio-svg').innerHTML = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+        setPlayIcon(true);
         clearInterval(audioInterval);
         audioInterval = setInterval(() => {
           if (isPaused) return;
           audioSeconds = Math.min(28, audioSeconds + 1);
-          const pct = Math.round((audioSeconds / 28) * 100);
-          document.getElementById('audio-progress').style.width = `${pct}%`;
-          document.getElementById('audio-timer').textContent = `(0:${String(audioSeconds).padStart(2, '0')} / 0:28)`;
+          document.getElementById('audio-progress').style.width = `${Math.round((audioSeconds / 28) * 100)}%`;
+          document.getElementById('audio-timer').textContent = `(${formatTime(audioSeconds)} / 0:28)`;
         }, 1000);
       };
       utter.onend = () => stopAudio();
@@ -934,49 +1104,138 @@
       window.speechSynthesis.speak(utter);
     }
 
+    function toggleAudio() {
+      if (!currentAudit) return;
+
+      // Toggle pause/resume on active ElevenLabs MP3
+      if (activeAudioEl) {
+        if (activeAudioEl.paused) {
+          activeAudioEl.play();
+          isPaused = false;
+          document.getElementById('eq-bars').classList.add('audio-active');
+          document.getElementById('audio-status-sub').textContent = `Playing ElevenLabs v2 MP3 (${currentLang}) · Tap to pause`;
+          setPlayIcon(true);
+        } else {
+          activeAudioEl.pause();
+          isPaused = true;
+          document.getElementById('eq-bars').classList.remove('audio-active');
+          document.getElementById('audio-status-sub').textContent = `Paused ElevenLabs v2 MP3 (${currentLang}) · Tap to resume`;
+          setPlayIcon(false);
+        }
+        return;
+      }
+
+      // Toggle pause/resume on Web Speech fallback
+      if (isPlaying && 'speechSynthesis' in window) {
+        if (isPaused) {
+          window.speechSynthesis.resume();
+          isPaused = false;
+          document.getElementById('audio-status-sub').textContent = `Playing ${currentLang} brief (Web-Speech Fallback) · Tap to pause`;
+          setPlayIcon(true);
+        } else {
+          window.speechSynthesis.pause();
+          isPaused = true;
+          document.getElementById('audio-status-sub').textContent = `Paused ${currentLang} brief · Tap to resume`;
+          setPlayIcon(false);
+        }
+        return;
+      }
+
+      // Prefer real ElevenLabs MP3 clip if available
+      const mp3Url = availableVoiceClips[currentLang];
+      if (mp3Url) {
+        const audio = new Audio(mp3Url);
+        activeAudioEl = audio;
+        audio.onplay = () => {
+          isPlaying = true;
+          isPaused = false;
+          document.getElementById('eq-bars').classList.add('audio-active');
+          document.getElementById('audio-status-sub').textContent = `Playing ElevenLabs v2 MP3 (${currentLang}) · Tap to pause`;
+          setPlayIcon(true);
+        };
+        audio.ontimeupdate = () => {
+          if (audio.duration) {
+            const pct = Math.min(100, Math.round((audio.currentTime / audio.duration) * 100));
+            document.getElementById('audio-progress').style.width = `${pct}%`;
+            document.getElementById('audio-timer').textContent = `(${formatTime(audio.currentTime)} / ${formatTime(audio.duration)})`;
+          }
+        };
+        audio.onended = () => stopAudio();
+        audio.onerror = () => {
+          activeAudioEl = null;
+          playWebSpeechFallback();
+        };
+        audio.play().catch(() => {
+          activeAudioEl = null;
+          playWebSpeechFallback();
+        });
+        return;
+      }
+
+      playWebSpeechFallback();
+    }
+
     async function approveAndGenerate(silent = false) {
-      const payload = { ...getSimPayload(), user_approved: true };
-      const res = await fetch('/api/approve', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      isApproved = true;
-
-      if (currentAudit) renderAudit(currentAudit);
-
-      document.getElementById('hitl-top-status').innerHTML = `
-        <span class="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] font-extrabold tracking-wide text-[#15803D] bg-[#EAFBF0] px-3 py-1 rounded-full">
-          ✓ HUMAN APPROVED · DRAFT ONLY
-        </span>
-      `;
+      if (!currentAudit) return;
       const cta = document.getElementById('approve-cta');
-      cta.className = 'flex-1 py-4 px-6 rounded-[15px] bg-[#15803D] hover:bg-[#166534] text-white font-bold text-[16px] sm:text-[17.5px] transition flex items-center justify-center gap-2.5 shadow-md';
-      document.getElementById('approve-cta-label').textContent = 'Gmail Draft Saved + 3 SLA Clocks Active';
+      const label = document.getElementById('approve-cta-label');
+      cta.disabled = true;
+      label.textContent = 'Creating live Gmail Draft + Calendar SLA…';
 
-      document.getElementById('draft-tab-dot').className = 'h-1.5 w-1.5 rounded-full bg-[#15803D]';
-      document.getElementById('draft-locked-state').classList.add('hidden');
-      document.getElementById('draft-unlocked-state').classList.remove('hidden');
+      try {
+        const payload = { ...getSimPayload(), user_approved: true };
+        const res = await fetch('/api/approve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        isApproved = true;
 
-      document.getElementById('draft-to').textContent = data.draft.to;
-      document.getElementById('draft-subject').textContent = data.draft.subject;
-      document.getElementById('draft-body').value = data.draft.draft_body;
+        if (currentAudit) renderAudit(currentAudit);
 
-      const labels = ['3-Hour Cap', '14-Day GRO SLA', '30-Day Ombudsman'];
-      document.getElementById('sla-cards').innerHTML = data.slas.reminders.map((s, i) => `
-        <div class="rounded-xl bg-[#F8FAFC] border border-gray-200/80 p-3 flex items-start justify-between gap-3">
-          <div>
-            <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-[#15803D]">${labels[i] || 'SLA'}</div>
-            <div class="text-xs font-bold text-gray-900 mt-0.5">${s.title.replace('[ClaimBack SLA] ', '')}</div>
-            <p class="text-[11px] text-gray-500 mt-0.5">${s.rule}</p>
+        document.getElementById('hitl-top-status').innerHTML = `
+          <span class="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] font-extrabold tracking-wide text-[#15803D] bg-[#EAFBF0] px-3 py-1 rounded-full">
+            ✓ HUMAN APPROVED · DRAFT ONLY
+          </span>
+        `;
+        cta.className = 'flex-1 py-4 px-6 rounded-[15px] bg-[#15803D] hover:bg-[#166534] text-white font-bold text-[16px] sm:text-[17.5px] transition flex items-center justify-center gap-2.5 shadow-md';
+        label.textContent = 'Live Gmail Draft Saved + Calendar SLA Booked';
+
+        document.getElementById('draft-tab-dot').className = 'h-1.5 w-1.5 rounded-full bg-[#15803D]';
+        document.getElementById('draft-locked-state').classList.add('hidden');
+        document.getElementById('draft-unlocked-state').classList.remove('hidden');
+
+        // Render live Gmail Draft ID & Calendar HTML link proof
+        const liveGmail = data.draft?.live_gmail_draft || {};
+        const liveCal = data.slas?.live_calendar_event || {};
+        const gmailLine = liveGmail.draft_id
+          ? `<div><span class="font-extrabold text-[#15803D]">✓ Live Gmail Draft Created:</span> ID <span class="font-mono-cb">${escapeHtml(liveGmail.draft_id)}</span> → ${escapeHtml(liveGmail.to)} (Unsent Draft)</div>`
+          : `<div class="text-[#92400E]">Gmail Draft (Offline Fallback): ${escapeHtml(liveGmail.error || 'Token not configured')}</div>`;
+        const calLine = liveCal.html_link
+          ? `<div><span class="font-extrabold text-[#15803D]">✓ Live Calendar Event Booked:</span> <a href="${escapeHtml(liveCal.html_link)}" target="_blank" rel="noreferrer" class="underline font-bold text-[#1A1E66]">Open in Google Calendar →</a></div>`
+          : `<div class="text-[#92400E]">Calendar Event (Offline Fallback): ${escapeHtml(liveCal.error || 'Token not configured')}</div>`;
+        document.getElementById('live-google-proof').innerHTML = gmailLine + calLine;
+
+        document.getElementById('draft-to').textContent = data.draft.to;
+        document.getElementById('draft-subject').textContent = data.draft.subject;
+        document.getElementById('draft-body').value = data.draft.draft_body;
+
+        const labels = ['3-Hour Cap', '14-Day GRO SLA', '30-Day Ombudsman'];
+        document.getElementById('sla-cards').innerHTML = data.slas.reminders.map((s, i) => `
+          <div class="rounded-xl bg-[#F8FAFC] border border-gray-200/80 p-3 flex items-start justify-between gap-3">
+            <div>
+              <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-[#15803D]">${labels[i] || 'SLA'}</div>
+              <div class="text-xs font-bold text-gray-900 mt-0.5">${escapeHtml(s.title.replace('[ClaimBack SLA] ', ''))}</div>
+              <p class="text-[11px] text-gray-500 mt-0.5">${escapeHtml(s.rule)}</p>
+            </div>
+            <span class="text-[11px] font-extrabold text-[#1A1E66] shrink-0">${escapeHtml(s.trigger)}</span>
           </div>
-          <span class="text-[11px] font-extrabold text-[#1A1E66] shrink-0">${s.trigger}</span>
-        </div>
-      `).join('');
+        `).join('');
 
-      if (!silent) {
-        focusEvidenceTab('draft');
+        if (!silent) focusEvidenceTab('draft');
+      } finally {
+        cta.disabled = false;
       }
     }
 
@@ -1019,9 +1278,8 @@
       document.getElementById('sim-lbl-months').textContent = `${p.coverage_months} months`;
       document.getElementById('sim-lbl-cashless').textContent = `${p.cashless_hours} hrs`;
       document.getElementById('sim-lbl-discharge').textContent = `${p.discharge_hours} hrs`;
-      await fetchAudit();
-      if (isApproved) {
-        await approveAndGenerate(true);
+      if (currentAudit) {
+        await fetchAudit(false);
       }
     }
 
@@ -1042,30 +1300,10 @@
         </span>
       `;
       const cta = document.getElementById('approve-cta');
-      cta.className = 'flex-1 py-4 px-6 rounded-[15px] bg-[#1A1E66] hover:bg-[#131652] active:scale-[0.995] text-white font-bold text-[16px] sm:text-[17.5px] transition flex items-center justify-center gap-2.5 shadow-md';
-      document.getElementById('approve-cta-label').textContent = 'Approve Gmail Draft + 14-Day Clock';
+      cta.className = 'flex-1 py-4 px-6 rounded-[15px] bg-[#1A1E66] hover:bg-[#131652] disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.995] text-white font-bold text-[16px] sm:text-[17.5px] transition flex items-center justify-center gap-2.5 shadow-md';
+      document.getElementById('approve-cta-label').textContent = 'Approve Gmail Draft + 14-Day Calendar Clock';
       focusEvidenceTab('rules');
-      await onSimChange();
-    }
-
-    async function runLiveScanAnimation() {
-      const banner = document.getElementById('sync-banner');
-      const step = document.getElementById('sync-step-text');
-      banner.classList.remove('hidden');
-
-      const steps = [
-        '1/4 · Drive MCP (read-only): Verifying 6 continuous renewal PDFs...',
-        '2/4 · Presidio Gate: Masking Patient Name & Policy ID locally...',
-        '3/4 · Python IRDAI 2024 Engine: Checking May & Sep 2024 circulars + RapidFuzz...',
-        '4/4 · HITL Safety Gate: Enforced (BLOCKED_BY_HITL_GATE — Zero auto-send)'
-      ];
-      for (const s of steps) {
-        step.textContent = s;
-        await sleep(550);
-      }
-      await fetchAudit();
-      await sleep(450);
-      banner.classList.add('hidden');
+      if (currentAudit) await onSimChange();
     }
 
     function copyDraft() {

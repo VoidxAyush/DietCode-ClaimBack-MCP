@@ -1,11 +1,20 @@
+import hashlib
+import sqlite3
+import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from google_tools import (
+    create_claim_sla_event,
+    create_gmail_draft,
+    find_and_read_drive_file,
+)
 from mcp_server.auditor import (
     AuditReport,
     RuleBreach,
@@ -16,15 +25,106 @@ from mcp_server.auditor import (
     load_rules,
     mask_pii,
 )
+from mcp_server.pdf_parser import PDFParseError, extract_bill_items
 from mcp_server.server import mcp
 
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR / "frontend"
+UPLOADS_DIR = BASE_DIR / "uploads"
+VOICE_DIR = BASE_DIR / "voice_clips"
+VAULT_DB = UPLOADS_DIR / "claimback_vault.db"
 
-app = FastAPI(title="ClaimBack MCP API", version="1.0.0")
+UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+VOICE_DIR.mkdir(parents=True, exist_ok=True)
+
+app = FastAPI(title="ClaimBack MCP API", version="2.0.0")
 
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
+app.mount("/voice_clips", StaticFiles(directory=str(VOICE_DIR)), name="voice_clips")
+
+
+# ---------------------------------------------------------------------------
+# Local DPDP Audit Vault (SQLite + gitignored uploads/ directory)
+# ---------------------------------------------------------------------------
+def _get_db() -> sqlite3.Connection:
+    conn = sqlite3.connect(str(VAULT_DB))
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_vault_db() -> None:
+    with _get_db() as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS audit_vault (
+                record_id TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL,
+                case_id TEXT NOT NULL,
+                bill_filename TEXT NOT NULL,
+                policy_filename TEXT,
+                sha256 TEXT NOT NULL,
+                bill_path TEXT NOT NULL,
+                policy_path TEXT,
+                items_extracted INTEGER NOT NULL,
+                duplicate_total_inr INTEGER NOT NULL,
+                breach_count INTEGER NOT NULL
+            )
+            """
+        )
+
+
+init_vault_db()
+
+
+def save_vault_record(
+    record_id: str,
+    case_id: str,
+    bill_filename: str,
+    policy_filename: Optional[str],
+    sha256: str,
+    bill_path: Path,
+    policy_path: Optional[Path],
+    items_extracted: int,
+    duplicate_total_inr: int,
+    breach_count: int,
+) -> dict:
+    created_at = datetime.now(timezone(timedelta(hours=5, minutes=30))).isoformat(timespec="seconds")
+    with _get_db() as conn:
+        conn.execute(
+            """
+            INSERT INTO audit_vault (
+                record_id, created_at, case_id, bill_filename, policy_filename,
+                sha256, bill_path, policy_path, items_extracted,
+                duplicate_total_inr, breach_count
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                record_id,
+                created_at,
+                case_id,
+                bill_filename,
+                policy_filename,
+                sha256,
+                str(bill_path),
+                str(policy_path) if policy_path else None,
+                items_extracted,
+                duplicate_total_inr,
+                breach_count,
+            ),
+        )
+    return {
+        "record_id": record_id,
+        "created_at": created_at,
+        "case_id": case_id,
+        "bill_filename": bill_filename,
+        "policy_filename": policy_filename,
+        "sha256": sha256[:16],
+        "items_extracted": items_extracted,
+        "duplicate_total_inr": duplicate_total_inr,
+        "breach_count": breach_count,
+        "storage_backend": "Local SQLite + Ephemeral Vault (DPDP 1-Click Purge Ready)",
+    }
 
 
 class AuditRequest(BaseModel):
@@ -41,9 +141,14 @@ class AuditRequest(BaseModel):
 
 class ApprovalRequest(AuditRequest):
     user_approved: bool = False
+    to_email: str = "test.dietcode@gmail.com"
 
 
-def evaluate_audit(req: AuditRequest) -> dict:
+def evaluate_audit(
+    req: AuditRequest,
+    override_bill_items: Optional[List[dict]] = None,
+    bill_source: str = "Sample Case JSON (CB-204)",
+) -> dict:
     rules_data = load_rules()
     rules_by_id = {r["rule_id"]: r for r in rules_data["rules"]}
     case = load_case(req.case_id)
@@ -241,10 +346,17 @@ def evaluate_audit(req: AuditRequest) -> dict:
             }
         )
 
-    bill_items = list(case.get("hospital_bill_items", []))
+    if override_bill_items is not None:
+        bill_items = list(override_bill_items)
+        claimed_amount = sum(int(i.get("amount_inr", 0)) for i in bill_items) or claim["claimed_amount_inr"]
+    else:
+        bill_items = list(case.get("hospital_bill_items", []))
+        claimed_amount = claim["claimed_amount_inr"]
+
     if req.extra_bill_desc and req.extra_bill_amount and bill_items:
         bill_items.append(
             {
+                "id": len(bill_items) + 1,
                 "date": bill_items[0]["date"],
                 "description": req.extra_bill_desc.strip(),
                 "amount_inr": req.extra_bill_amount,
@@ -253,7 +365,7 @@ def evaluate_audit(req: AuditRequest) -> dict:
 
     duplicates = detect_duplicate_bill_items(bill_items)
     total_dupe_inr = sum(d.amount_inr for d in duplicates)
-    amount_lakhs = claim["claimed_amount_inr"] / 100000
+    amount_lakhs = claimed_amount / 100000
 
     voice_briefs = {
         "EN": (
@@ -276,7 +388,7 @@ def evaluate_audit(req: AuditRequest) -> dict:
     report = AuditReport(
         case_id=case["case_id"],
         policyholder_name=case["policyholder"]["name"],
-        claimed_amount_inr=claim["claimed_amount_inr"],
+        claimed_amount_inr=claimed_amount,
         continuous_coverage_months=coverage_months,
         breaches=breaches,
         duplicate_charges=duplicates,
@@ -288,6 +400,8 @@ def evaluate_audit(req: AuditRequest) -> dict:
     return {
         "report": report.model_dump(),
         "all_rules": all_rules_eval,
+        "bill_items": bill_items,
+        "bill_source": bill_source,
         "inputs_used": {
             "coverage_months": coverage_months,
             "cashless_hours": cashless_hrs,
@@ -321,36 +435,175 @@ def get_case_context(case_id: str = "CB-204"):
         {
             "name": "drive_policy_fetcher",
             "scope": "drive.readonly",
-            "desc": "Fetches multi-year continuous renewal history from Google Drive",
+            "desc": "Fetches policy PDF & multi-year renewal history via live Google Drive OAuth",
         },
         {
             "name": "irdai_rule_auditor",
             "scope": "local.deterministic",
-            "desc": "Audits claim & bill against IRDAI 2024 rules + RapidFuzz",
+            "desc": "Parses PDF bills (PyMuPDF) & audits IRDAI 2024 rules + RapidFuzz duplicates",
         },
         {
             "name": "gmail_draft_escalator",
             "scope": "gmail.compose (Draft-Only)",
-            "desc": "Creates editable GRO appeal draft — zero auto-send",
+            "desc": "Creates live editable GRO appeal draft in Gmail — zero auto-send",
         },
         {
             "name": "calendar_sla_tracker",
             "scope": "calendar.events",
-            "desc": "Schedules 3-hr discharge, 14-day GRO & 30-day Ombudsman SLAs",
+            "desc": "Schedules live 14-day GRO & statutory SLA reminders on Google Calendar",
         },
     ]
+
+    available_clips = {
+        lang: f"/voice_clips/claim_brief_{lang.lower()}.mp3"
+        for lang in ("EN", "HI", "KN")
+        if (VOICE_DIR / f"claim_brief_{lang.lower()}.mp3").exists()
+    }
 
     return {
         "case": case,
         "pii_preview": {"raw": raw_snippet, "masked": masked_snippet},
         "mcp_server_name": mcp.name,
         "mcp_tools": tools,
+        "voice_clips": available_clips,
     }
 
 
 @app.post("/api/audit")
 def run_audit_endpoint(req: AuditRequest):
     return evaluate_audit(req)
+
+
+@app.post("/api/audit-upload")
+async def run_audit_upload_endpoint(
+    claim_pdf: UploadFile = File(...),
+    policy_pdf: Optional[UploadFile] = File(None),
+    case_id: str = Form("CB-204"),
+    coverage_months: Optional[int] = Form(None),
+    cashless_hours: Optional[float] = Form(None),
+    discharge_hours: Optional[float] = Form(None),
+    reimbursement_days: Optional[int] = Form(None),
+    pmc_or_crc_attached: Optional[bool] = Form(None),
+    clauses_cited: Optional[bool] = Form(None),
+):
+    bill_bytes = await claim_pdf.read()
+    if not bill_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded claim PDF is empty.")
+
+    try:
+        extracted_items = extract_bill_items(bill_bytes)
+    except PDFParseError as exc:
+        raise HTTPException(status_code=400, detail=f"PDF parse failed: {exc}") from exc
+
+    record_id = f"AUD-{uuid.uuid4().hex[:8].upper()}"
+    sha256 = hashlib.sha256(bill_bytes).hexdigest()
+    bill_path = UPLOADS_DIR / f"{record_id}_bill.pdf"
+    bill_path.write_bytes(bill_bytes)
+
+    policy_path: Optional[Path] = None
+    policy_filename: Optional[str] = None
+    if policy_pdf is not None and policy_pdf.filename:
+        policy_bytes = await policy_pdf.read()
+        if policy_bytes:
+            policy_filename = policy_pdf.filename
+            policy_path = UPLOADS_DIR / f"{record_id}_policy.pdf"
+            policy_path.write_bytes(policy_bytes)
+
+    req = AuditRequest(
+        case_id=case_id,
+        coverage_months=coverage_months,
+        cashless_hours=cashless_hours,
+        discharge_hours=discharge_hours,
+        reimbursement_days=reimbursement_days,
+        pmc_or_crc_attached=pmc_or_crc_attached,
+        clauses_cited=clauses_cited,
+    )
+    result = evaluate_audit(
+        req,
+        override_bill_items=extracted_items,
+        bill_source=f"Uploaded PDF: {claim_pdf.filename}",
+    )
+
+    vault_record = save_vault_record(
+        record_id=record_id,
+        case_id=case_id,
+        bill_filename=claim_pdf.filename or "uploaded_bill.pdf",
+        policy_filename=policy_filename,
+        sha256=sha256,
+        bill_path=bill_path,
+        policy_path=policy_path,
+        items_extracted=len(extracted_items),
+        duplicate_total_inr=result["report"]["total_duplicate_overcharge_inr"],
+        breach_count=len(result["report"]["breaches"]),
+    )
+    result["vault_record"] = vault_record
+    return result
+
+
+@app.get("/api/vault")
+def list_vault_records():
+    with _get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT record_id, created_at, case_id, bill_filename, policy_filename,
+                   substr(sha256, 1, 16) AS sha256, items_extracted,
+                   duplicate_total_inr, breach_count
+            FROM audit_vault
+            ORDER BY created_at DESC
+            LIMIT 20
+            """
+        ).fetchall()
+    return {
+        "storage_backend": "Local SQLite + Ephemeral Vault (DPDP 1-Click Purge Ready)",
+        "records": [dict(row) for row in rows],
+    }
+
+
+@app.delete("/api/vault/{record_id}")
+def dpdp_delete_vault_record(record_id: str):
+    with _get_db() as conn:
+        row = conn.execute(
+            "SELECT bill_path, policy_path FROM audit_vault WHERE record_id = ?",
+            (record_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail=f"Vault record {record_id} not found.")
+
+        purged_files = []
+        for path_str in (row["bill_path"], row["policy_path"]):
+            if path_str:
+                p = Path(path_str)
+                if p.exists():
+                    p.unlink()
+                    purged_files.append(p.name)
+
+        conn.execute("DELETE FROM audit_vault WHERE record_id = ?", (record_id,))
+
+    return {
+        "deleted": True,
+        "record_id": record_id,
+        "purged_files": purged_files,
+        "message": "PDF file(s) wiped from disk and metadata purged from SQLite vault (DPDP compliant).",
+    }
+
+
+@app.get("/api/mcp/drive-sync")
+def live_drive_sync(query: str = "Policy"):
+    try:
+        drive_file = find_and_read_drive_file(query)
+        return {
+            "status": "LIVE_GOOGLE_DRIVE_SYNCED",
+            "tool": "drive_policy_fetcher",
+            "scope": "drive.readonly",
+            "drive_file": drive_file,
+        }
+    except Exception as exc:
+        return {
+            "status": "OFFLINE_FALLBACK",
+            "tool": "drive_policy_fetcher",
+            "scope": "drive.readonly",
+            "error": str(exc),
+        }
 
 
 @app.post("/api/approve")
@@ -405,5 +658,32 @@ def approve_hitl_endpoint(req: ApprovalRequest):
             "draft_body": body,
         }
 
+    # Live Gmail Draft creation via OAuth (strictly gated behind user_approved=True)
+    try:
+        draft["live_gmail_draft"] = create_gmail_draft(
+            to_email=req.to_email,
+            subject=draft["subject"],
+            body_text=draft["draft_body"],
+        )
+    except Exception as exc:
+        draft["live_gmail_draft"] = {"mode": "offline_fallback", "error": str(exc)}
+
     slas = build_sla_reminders(req.case_id)
+
+    # Live Google Calendar 14-day SLA event creation
+    ist = timezone(timedelta(hours=5, minutes=30))
+    sla_start = (datetime.now(ist) + timedelta(days=14)).replace(
+        hour=10, minute=0, second=0, microsecond=0
+    )
+    sla_end = sla_start + timedelta(minutes=30)
+    try:
+        slas["live_calendar_event"] = create_claim_sla_event(
+            title=f"ClaimBack 14-Day IRDAI Grievance SLA ({req.case_id})",
+            description=f"Follow up on GRO grievance appeal for Case {req.case_id} before 30-day Ombudsman eligibility.",
+            start_iso=sla_start.isoformat(),
+            end_iso=sla_end.isoformat(),
+        )
+    except Exception as exc:
+        slas["live_calendar_event"] = {"mode": "offline_fallback", "error": str(exc)}
+
     return {"draft": draft, "slas": slas}

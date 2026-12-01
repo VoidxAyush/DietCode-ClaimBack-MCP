@@ -267,7 +267,7 @@ python voice_elevenlabs.py
 
 - [x] **Round 1 & Online Ideathon:** Codified IRDAI 2024 ruleset, 4-tool Python `FastMCP` server, `RapidFuzz` duplicate detector, local PII masking preview, and HITL web prototype
 - [x] **Offline Finale Build (Dec 1–2 @ RIT):** Live Google OAuth (`drive.readonly` Drive-to-Audit sync, `gmail.compose` upload-aware GRO drafts, `calendar.events` SLA clocks), deterministic `PyMuPDF` bill & policy schedule parsers, spaCy-safe local PII masking, ElevenLabs EN/HI/KN voice clips, local SQLite DPDP vault with 1-Click Delete, OLED black dark mode, 46 passing unit tests, and `whackiest_tools` + GitHub Actions README automation
-- [ ] **Finale Polish & v2:** 1-click Bima Bharosa / Ombudsman Evidence Pack PDF export, policy sub-limit & net recovery calculator, and live PII-masked ElevenLabs voice Q&A
+- [ ] **Finale Polish:** Dynamic ElevenLabs Voice + real PII-masked "Ask Your Claim" Q&A, 1-click legal-grade Evidence Pack PDF export, and Live MCP Execution Trace & Security Telemetry drawer
 
 ---
 

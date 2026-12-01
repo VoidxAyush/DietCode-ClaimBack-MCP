@@ -45,12 +45,14 @@ Open `http://127.0.0.1:8000` in your browser.
 ### Discovered API Endpoints
 - `DELETE /api/vault/{record_id}`
 - `GET /`
+- `GET /api/bill-xray/download`
 - `GET /api/case/{case_id}`
 - `GET /api/mcp/drive-sync`
 - `GET /api/vault`
 - `POST /api/approve`
 - `POST /api/audit`
 - `POST /api/audit-upload`
+- `POST /api/bill-xray/preview`
 
 
 ## Repository Modules
@@ -62,22 +64,22 @@ Open `http://127.0.0.1:8000` in your browser.
 - `google_tools.py`
 - `mcp_server/__init__.py`
 - `mcp_server/auditor.py`
+- `mcp_server/bill_xray.py`
 - `mcp_server/pdf_parser.py`
 - `mcp_server/policy_parser.py`
 - `mcp_server/server.py`
 - `privacy_mask.py`
-- `scripts/make_sample_bills.py`
 
 ## Recent Engineering Activity
 
+- `Merge pull request #27 from armit26/feat/bill-redpen-xray`
+- `checkpoint: add tests for BillXRayRequest, _resolve_bill_pdf_path in api.py, index.html (+2 more)`
+- `Merge pull request #26 from armit26/bot/update-readme`
+- `scribble: update personalized README [skip ci]`
 - `Merge pull request #25 from armit26/feat/mcp-telemetry-drawer`
 - `brainwave: implement AI/NLP logic in index.html`
 - `scribble: update documentation in README.md`
 - `Merge pull request #24 from armit26/docs/update-readme-finale`
-- `scribble: update documentation in README.md`
-- `Merge pull request #21 from armit26/bot/update-readme`
-- `scribble: update personalized README [skip ci]`
-- `Merge pull request #20 from armit26/whack/wire-policy-parser-and-privacy`
 <!-- WHACKIEST-README:END -->
 
 ---

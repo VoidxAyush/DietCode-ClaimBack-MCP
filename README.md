@@ -70,14 +70,14 @@ Open `http://127.0.0.1:8000` in your browser.
 
 ## Recent Engineering Activity
 
+- `Merge pull request #14 from armit26/feat/elevenlabs-mp3-clips`
+- `Add generated multilingual ElevenLabs audio clips`
+- `Merge pull request #13 from armit26/bot/update-readme`
+- `scribble: update personalized README [skip ci]`
 - `Merge pull request #9 from armit26/feat/policy-and-bill-tests`
 - `Merge pull request #12 from armit26/bot/update-readme`
 - `scribble: update personalized README [skip ci]`
 - `Merge pull request #11 from armit26/unbreak/readme-action-pr`
-- `brainwave: implement AI/NLP logic in personalized-readme.yml`
-- `Merge pull request #10 from armit26/feat/brownie-challenge-1`
-- `whack: add personalized README generator and GitHub Action workflow`
-- `whack: add intelligent wHACKiest commit classifier and Git hook installer`
 <!-- WHACKIEST-README:END -->
 
 ---

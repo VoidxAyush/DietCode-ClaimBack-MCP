@@ -26,6 +26,8 @@ from mcp_server.auditor import (
     mask_pii,
 )
 from mcp_server.pdf_parser import PDFParseError, extract_bill_items
+from mcp_server.policy_parser import PolicyParseError, extract_policy_metadata
+from privacy_mask import safe_mask_text
 from mcp_server.server import mcp
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -75,6 +77,7 @@ def init_vault_db() -> None:
 
 
 init_vault_db()
+DRIVE_SYNC_CACHE: dict = {}
 
 
 def save_vault_record(
@@ -137,17 +140,22 @@ class AuditRequest(BaseModel):
     clauses_cited: Optional[bool] = None
     extra_bill_desc: Optional[str] = None
     extra_bill_amount: Optional[int] = None
+    use_drive_sync: bool = False
 
 
 class ApprovalRequest(AuditRequest):
     user_approved: bool = False
     to_email: str = "test.dietcode@gmail.com"
+    bill_items: Optional[List[dict]] = None
+    policy_metadata: Optional[dict] = None
+    bill_source: Optional[str] = None
 
 
 def evaluate_audit(
     req: AuditRequest,
     override_bill_items: Optional[List[dict]] = None,
     bill_source: str = "Sample Case JSON (CB-204)",
+    policy_metadata: Optional[dict] = None,
 ) -> dict:
     rules_data = load_rules()
     rules_by_id = {r["rule_id"]: r for r in rules_data["rules"]}
@@ -159,7 +167,11 @@ def evaluate_audit(
     default_months = (active_years * 12) + history.get("ported_or_migrated_months", 0)
 
     coverage_months = req.coverage_months if req.coverage_months is not None else default_months
-    original_si = history.get("initial_sum_insured_inr", 0)
+    original_si = (
+        policy_metadata.get("sum_insured_inr")
+        if policy_metadata and policy_metadata.get("sum_insured_inr")
+        else history.get("initial_sum_insured_inr", 0)
+    )
     claim = case["rejection_email"]
 
     cashless_hrs = (
@@ -402,6 +414,7 @@ def evaluate_audit(
         "all_rules": all_rules_eval,
         "bill_items": bill_items,
         "bill_source": bill_source,
+        "policy_metadata": policy_metadata,
         "inputs_used": {
             "coverage_months": coverage_months,
             "cashless_hours": cashless_hrs,
@@ -429,7 +442,10 @@ def get_case_context(case_id: str = "CB-204"):
         f"Patient: {ph['name']} | Policy: {ph['policy_number']} | "
         f"Insurer: {ph['insurer']} | Denial Reason: {case['rejection_email'].get('denial_reason', '')}"
     )
-    masked_snippet = mask_pii(raw_snippet, ph["name"], ph["policy_number"])
+    try:
+        masked_snippet = safe_mask_text(raw_snippet, ph["name"], ph["policy_number"])
+    except Exception:
+        masked_snippet = mask_pii(raw_snippet, ph["name"], ph["policy_number"])
 
     tools = [
         {
@@ -471,6 +487,22 @@ def get_case_context(case_id: str = "CB-204"):
 
 @app.post("/api/audit")
 def run_audit_endpoint(req: AuditRequest):
+    if req.use_drive_sync and DRIVE_SYNC_CACHE.get("bill_items"):
+        result = evaluate_audit(
+            req,
+            override_bill_items=DRIVE_SYNC_CACHE["bill_items"],
+            bill_source=f"Google Drive MCP: {DRIVE_SYNC_CACHE['bill_filename']}",
+            policy_metadata=DRIVE_SYNC_CACHE.get("policy_metadata"),
+        )
+        result["policy_parse_warning"] = DRIVE_SYNC_CACHE.get("policy_parse_warning")
+        return result
+    if req.use_drive_sync and DRIVE_SYNC_CACHE.get("policy_metadata"):
+        result = evaluate_audit(
+            req,
+            policy_metadata=DRIVE_SYNC_CACHE.get("policy_metadata"),
+        )
+        result["policy_parse_warning"] = DRIVE_SYNC_CACHE.get("policy_parse_warning")
+        return result
     return evaluate_audit(req)
 
 
@@ -502,12 +534,18 @@ async def run_audit_upload_endpoint(
 
     policy_path: Optional[Path] = None
     policy_filename: Optional[str] = None
+    policy_metadata: Optional[dict] = None
+    policy_parse_warning: Optional[str] = None
     if policy_pdf is not None and policy_pdf.filename:
         policy_bytes = await policy_pdf.read()
         if policy_bytes:
             policy_filename = policy_pdf.filename
             policy_path = UPLOADS_DIR / f"{record_id}_policy.pdf"
             policy_path.write_bytes(policy_bytes)
+            try:
+                policy_metadata = extract_policy_metadata(policy_bytes)
+            except PolicyParseError as exc:
+                policy_parse_warning = str(exc)
 
     req = AuditRequest(
         case_id=case_id,
@@ -522,6 +560,7 @@ async def run_audit_upload_endpoint(
         req,
         override_bill_items=extracted_items,
         bill_source=f"Uploaded PDF: {claim_pdf.filename}",
+        policy_metadata=policy_metadata,
     )
 
     vault_record = save_vault_record(
@@ -537,6 +576,8 @@ async def run_audit_upload_endpoint(
         breach_count=len(result["report"]["breaches"]),
     )
     result["vault_record"] = vault_record
+    result["policy_metadata"] = policy_metadata
+    result["policy_parse_warning"] = policy_parse_warning
     return result
 
 
@@ -587,15 +628,130 @@ def dpdp_delete_vault_record(record_id: str):
     }
 
 
+def _download_drive_file_bytes(service, file_id: str) -> bytes:
+    import io
+    from googleapiclient.http import MediaIoBaseDownload
+
+    buf = io.BytesIO()
+    request = service.files().get_media(fileId=file_id)
+    downloader = MediaIoBaseDownload(buf, request)
+    done = False
+    while not done:
+        _, done = downloader.next_chunk()
+    return buf.getvalue()
+
+
+def _sync_latest_drive_pdfs() -> dict:
+    from google.auth.transport.requests import Request
+    from google.oauth2.credentials import Credentials
+    from googleapiclient.discovery import build
+
+    token_path = BASE_DIR / "token.json"
+    if not token_path.exists():
+        raise FileNotFoundError("token.json not found for Google Drive OAuth.")
+
+    creds = Credentials.from_authorized_user_file(str(token_path))
+    if creds.expired and creds.refresh_token:
+        creds.refresh(Request())
+
+    service = build("drive", "v3", credentials=creds)
+    resp = (
+        service.files()
+        .list(
+            q="mimeType='application/pdf' and trashed=false",
+            orderBy="modifiedTime desc",
+            pageSize=20,
+            fields="files(id, name, modifiedTime)",
+        )
+        .execute()
+    )
+    files = resp.get("files", [])
+
+    bill_file = next(
+        (f for f in files if any(k in f["name"].lower() for k in ("bill", "invoice", "hospital", "claim"))),
+        None,
+    )
+    policy_file = next(
+        (
+            f
+            for f in files
+            if (not bill_file or f["id"] != bill_file["id"])
+            and any(k in f["name"].lower() for k in ("policy", "schedule", "insurance"))
+        ),
+        None,
+    )
+    if not bill_file:
+        bill_file = next((f for f in files if not policy_file or f["id"] != policy_file["id"]), None)
+
+    DRIVE_SYNC_CACHE.clear()
+    bill_summary = None
+    policy_summary = None
+
+    if bill_file:
+        bill_bytes = _download_drive_file_bytes(service, bill_file["id"])
+        bill_items = extract_bill_items(bill_bytes)
+        DRIVE_SYNC_CACHE["bill_filename"] = bill_file["name"]
+        DRIVE_SYNC_CACHE["bill_file_id"] = bill_file["id"]
+        DRIVE_SYNC_CACHE["bill_items"] = bill_items
+        bill_summary = {
+            "found": True,
+            "name": bill_file["name"],
+            "file_id": bill_file["id"],
+            "items_extracted": len(bill_items),
+            "bytes": len(bill_bytes),
+        }
+
+    if policy_file:
+        policy_bytes = _download_drive_file_bytes(service, policy_file["id"])
+        DRIVE_SYNC_CACHE["policy_filename"] = policy_file["name"]
+        DRIVE_SYNC_CACHE["policy_file_id"] = policy_file["id"]
+        try:
+            meta = extract_policy_metadata(policy_bytes)
+            DRIVE_SYNC_CACHE["policy_metadata"] = meta
+            DRIVE_SYNC_CACHE["policy_parse_warning"] = None
+        except PolicyParseError as exc:
+            meta = None
+            DRIVE_SYNC_CACHE["policy_metadata"] = None
+            DRIVE_SYNC_CACHE["policy_parse_warning"] = str(exc)
+        policy_summary = {
+            "found": True,
+            "name": policy_file["name"],
+            "file_id": policy_file["id"],
+            "parsed": meta is not None,
+            "bytes": len(policy_bytes),
+        }
+
+    primary = policy_summary or bill_summary
+    if not primary:
+        return {"found": False, "bill_file": None, "policy_file": None}
+
+    parts = []
+    if bill_summary:
+        parts.append(f"Bill: {bill_summary['name']} ({bill_summary['items_extracted']} items)")
+    if policy_summary:
+        parts.append(f"Policy: {policy_summary['name']}")
+
+    return {
+        "found": True,
+        "name": " + ".join(parts),
+        "file_id": primary["file_id"],
+        "preview": "Synced live from Google Drive · click Run Audit",
+        "bill_file": bill_summary,
+        "policy_file": policy_summary,
+    }
+
+
 @app.get("/api/mcp/drive-sync")
 def live_drive_sync(query: str = "Policy"):
     try:
-        drive_file = find_and_read_drive_file(query)
+        synced = _sync_latest_drive_pdfs()
+        if not synced.get("found"):
+            synced = find_and_read_drive_file(query)
         return {
             "status": "LIVE_GOOGLE_DRIVE_SYNCED",
             "tool": "drive_policy_fetcher",
             "scope": "drive.readonly",
-            "drive_file": drive_file,
+            "drive_file": synced,
         }
     except Exception as exc:
         return {
@@ -622,15 +778,23 @@ def approve_hitl_endpoint(req: ApprovalRequest):
             "clauses_cited",
             "extra_bill_desc",
             "extra_bill_amount",
+            "bill_items",
+            "policy_metadata",
         ]
     )
     if is_default:
         draft = build_gro_draft(req.case_id, user_approved=True)
     else:
-        eval_data = evaluate_audit(req)
+        eval_data = evaluate_audit(
+            req,
+            override_bill_items=req.bill_items,
+            bill_source=req.bill_source or "Sample Case JSON (CB-204)",
+            policy_metadata=req.policy_metadata,
+        )
         rep = eval_data["report"]
         case = load_case(req.case_id)
         ph = case["policyholder"]
+        policy_no = (req.policy_metadata or {}).get("policy_number") or ph["policy_number"]
         breach_lines = "\n".join(
             f"- {b['rule_name']} ({b['citation']}): {b['finding']}" for b in rep["breaches"]
         ) or "- No statutory IRDAI timeline/moratorium breach triggered under current simulation parameters."
@@ -640,10 +804,10 @@ def approve_hitl_endpoint(req: ApprovalRequest):
         ) or "- No duplicate hospital line items flagged."
         body = (
             f"To: Grievance Redressal Officer ({ph['insurer']})\n"
-            f"Subject: Grievance Appeal — Policy {ph['policy_number']} | Case #{rep['case_id']}\n\n"
+            f"Subject: Grievance Appeal — Policy {policy_no} | Case #{rep['case_id']}\n\n"
             f"Dear Grievance Redressal Officer,\n\n"
             f"I formally contest the decision on my health insurance claim of ₹{rep['claimed_amount_inr']:,} "
-            f"under Policy No. {ph['policy_number']} ({rep['continuous_coverage_months']} months continuous coverage):\n\n"
+            f"under Policy No. {policy_no} ({rep['continuous_coverage_months']} months continuous coverage):\n\n"
             f"{breach_lines}\n\n"
             f"Flagged Duplicate Hospital Bill Charges (₹{rep['total_duplicate_overcharge_inr']:,} total):\n"
             f"{dupe_lines}\n\n"
@@ -654,7 +818,7 @@ def approve_hitl_endpoint(req: ApprovalRequest):
             "status": "GMAIL_DRAFT_SAVED",
             "scope": "gmail.compose (Draft-Only — Zero Auto-Send)",
             "to": ph["gro_email"],
-            "subject": f"Grievance Appeal — Policy {ph['policy_number']} | Case #{rep['case_id']}",
+            "subject": f"Grievance Appeal — Policy {policy_no} | Case #{rep['case_id']}",
             "draft_body": body,
         }
 

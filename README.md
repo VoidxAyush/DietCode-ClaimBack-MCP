@@ -70,14 +70,14 @@ Open `http://127.0.0.1:8000` in your browser.
 
 ## Recent Engineering Activity
 
+- `Merge pull request #11 from armit26/unbreak/readme-action-pr`
+- `brainwave: implement AI/NLP logic in personalized-readme.yml`
+- `Merge pull request #10 from armit26/feat/brownie-challenge-1`
+- `whack: add personalized README generator and GitHub Action workflow`
 - `whack: add intelligent wHACKiest commit classifier and Git hook installer`
 - `Merge pull request #6 from armit26/VoidxAyush-patch-2`
 - `Merge pull request #5 from armit26/VoidxAyush-patch-1`
 - `Merge pull request #8 from armit26/feat/live-vault-wiring`
-- `Wire live PDF upload, SQLite DPDP vault, and Google MCP actions to UI`
-- `Merge pull request #7 from armit26/feat/mcp-oauth`
-- `Revise SECURITY.md to enhance security and privacy policy`
-- `Wire live Google Drive, Gmail Draft, and Calendar SLA tools into MCP server`
 <!-- WHACKIEST-README:END -->
 
 ---

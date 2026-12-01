@@ -70,14 +70,14 @@ Open `http://127.0.0.1:8000` in your browser.
 
 ## Recent Engineering Activity
 
+- `Merge pull request #16 from armit26/feat/privacy-mask`
+- `Add spaCy-safe privacy masking wrapper`
+- `Merge pull request #15 from armit26/bot/update-readme`
+- `scribble: update personalized README [skip ci]`
 - `Merge pull request #14 from armit26/feat/elevenlabs-mp3-clips`
 - `Add generated multilingual ElevenLabs audio clips`
 - `Merge pull request #13 from armit26/bot/update-readme`
 - `scribble: update personalized README [skip ci]`
-- `Merge pull request #9 from armit26/feat/policy-and-bill-tests`
-- `Merge pull request #12 from armit26/bot/update-readme`
-- `scribble: update personalized README [skip ci]`
-- `Merge pull request #11 from armit26/unbreak/readme-action-pr`
 <!-- WHACKIEST-README:END -->
 
 ---

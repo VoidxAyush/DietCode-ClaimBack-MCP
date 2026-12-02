@@ -277,7 +277,7 @@ python voice_elevenlabs.py
 
 - [x] **Round 1 & Online Ideathon:** Codified IRDAI 2024 ruleset, 4-tool Python `FastMCP` server, `RapidFuzz` duplicate detector, local PII masking preview, and HITL web prototype
 - [x] **Offline Finale Core Build (Dec 1–2 @ RIT):** Live Google OAuth (`drive.readonly` Drive-to-Audit sync, `gmail.compose` upload-aware GRO drafts, `calendar.events` SLA clocks), deterministic `PyMuPDF` bill & policy schedule parsers, spaCy-safe local PII masking, ElevenLabs EN/HI/KN voice clips, local SQLite DPDP vault with 1-Click Delete, OLED black dark mode, and `whackiest_tools` + GitHub Actions README automation
-- [x] **Finale Wow-Factor Features:** Visual Hospital Bill **Red-Pen X-Ray**, 1-click SHA-256 **Bima Bharosa Evidence Pack PDF** (with Exhibit A merged), deterministic **Insurer Rejection Decoder & Auto-Rebuttal**, live **`/observability` Telemetry Dashboard** (RPM, Error Rate, Avg + P95 Latency, Active Clients, Reset), and **72 passing automated tests**
+- [x] **Finale Features:** Visual Hospital Bill **Red-Pen X-Ray**, 1-click SHA-256 **Bima Bharosa Evidence Pack PDF** (with Exhibit A merged), deterministic **Insurer Rejection Decoder & Auto-Rebuttal**, live **`/observability` Telemetry Dashboard** (RPM, Error Rate, Avg + P95 Latency, Active Clients, Reset), and **72 passing automated tests**
 
 ---
 

@@ -66,19 +66,19 @@ Open `http://127.0.0.1:8000` in your browser.
 - `mcp_server/__init__.py`
 - `mcp_server/auditor.py`
 - `mcp_server/bill_xray.py`
+- `mcp_server/evidence_pack.py`
 - `mcp_server/observability.py`
 - `mcp_server/pdf_parser.py`
-- `mcp_server/policy_parser.py`
 
 ## Recent Engineering Activity
 
+- `Merge pull request #31 from armit26/feat/evidence-pack-pdf`
+- `checkpoint: add tests for EvidencePackRequest, download_evidence_pack_endpoint in api.py, index.html (+2 more)`
+- `Merge pull request #30 from armit26/bot/update-readme`
+- `scribble: update personalized README [skip ci]`
 - `Merge pull request #29 from armit26/feat/observability-dashboard`
 - `polish: improve UI in api.py, index.html (+3 more)`
 - `Merge pull request #28 from armit26/bot/update-readme`
-- `scribble: update personalized README [skip ci]`
-- `Merge pull request #27 from armit26/feat/bill-redpen-xray`
-- `checkpoint: add tests for BillXRayRequest, _resolve_bill_pdf_path in api.py, index.html (+2 more)`
-- `Merge pull request #26 from armit26/bot/update-readme`
 - `scribble: update personalized README [skip ci]`
 <!-- WHACKIEST-README:END -->
 

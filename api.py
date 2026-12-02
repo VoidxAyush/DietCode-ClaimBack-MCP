@@ -993,3 +993,85 @@ def bill_xray_download_endpoint(record_id: Optional[str] = None):
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+# --- Brownie Challenge 3: Live Application Observability Middleware & Dashboard ---
+import time as _obs_time
+import uuid as _obs_uuid
+from fastapi import Request as _ObsRequest
+from mcp_server.observability import (
+    make_fallback_device_id as _obs_fallback_device_id,
+    observability_store as _obs_store,
+)
+
+
+@app.middleware("http")
+async def observability_telemetry_middleware(request: _ObsRequest, call_next):
+    path = request.url.path
+    if not _obs_store.should_track(path):
+        return await call_next(request)
+
+    t0 = _obs_time.perf_counter()
+    ua = request.headers.get("user-agent", "")
+    client_ip = request.client.host if request.client else "local"
+    existing_cookie = request.cookies.get("cb_device_id")
+    set_cookie_id = None
+
+    if existing_cookie:
+        device_id = existing_cookie
+    elif path == "/":
+        device_id = _obs_uuid.uuid4().hex[:10]
+        set_cookie_id = device_id
+    else:
+        device_id = _obs_fallback_device_id(client_ip, ua)
+
+    try:
+        response = await call_next(request)
+    except Exception:
+        latency_ms = (_obs_time.perf_counter() - t0) * 1000.0
+        _obs_store.record(
+            method=request.method,
+            path=path,
+            status_code=500,
+            latency_ms=latency_ms,
+            device_id=device_id,
+            user_agent=ua,
+        )
+        raise
+
+    latency_ms = (_obs_time.perf_counter() - t0) * 1000.0
+    _obs_store.record(
+        method=request.method,
+        path=path,
+        status_code=response.status_code,
+        latency_ms=latency_ms,
+        device_id=device_id,
+        user_agent=ua,
+    )
+    if set_cookie_id:
+        response.set_cookie(
+            key="cb_device_id",
+            value=set_cookie_id,
+            max_age=86400,
+            samesite="lax",
+            httponly=True,
+        )
+    return response
+
+
+@app.get("/api/metrics/live")
+def get_live_observability_metrics():
+    return _obs_store.snapshot()
+
+
+@app.post("/api/metrics/reset")
+def reset_observability_metrics():
+    return _obs_store.reset()
+
+
+@app.get("/observability")
+def serve_observability_dashboard():
+    obs_path = FRONTEND_DIR / "observability.html"
+    if not obs_path.exists():
+        raise HTTPException(status_code=404, detail="Observability dashboard not found.")
+    return FileResponse(str(obs_path))

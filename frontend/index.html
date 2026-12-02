@@ -524,6 +524,24 @@
                   <span class="font-bold text-gray-400">Subject:</span>
                   <span id="draft-subject" class="font-bold text-gray-900 truncate"></span>
                 </div>
+                <!-- Insurer Rejection Decoder (deterministic, no LLM) -->
+                <div id="rejection-decoder-card" class="rd-card px-4 py-3 border-b border-gray-100 bg-white space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-[#1A1E66]">Insurer Rejection Decoder</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full rd-pill">Rules-based · 0 LLM calls</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" data-rd-preset="moratorium_ped" onclick="rdLoadPreset('moratorium_ped')" class="rd-btn text-[11px] font-bold px-3 py-1 rounded-full border transition">Moratorium / PED</button>
+                    <button type="button" data-rd-preset="room_rent_cut" onclick="rdLoadPreset('room_rent_cut')" class="rd-btn text-[11px] font-bold px-3 py-1 rounded-full border transition">Room-Rent Cut</button>
+                    <button type="button" data-rd-preset="stall_45_day" onclick="rdLoadPreset('stall_45_day')" class="rd-btn text-[11px] font-bold px-3 py-1 rounded-full border transition">45-Day Stall</button>
+                  </div>
+                  <textarea id="rd-input" rows="4" placeholder="Paste the insurer's rejection letter here, or pick a preset above..." class="rd-input w-full p-2.5 text-xs leading-relaxed rounded-xl border focus:outline-none resize-y"></textarea>
+                  <div class="flex items-center gap-2">
+                    <button type="button" id="rd-decode-btn" onclick="rdDecode(this)" class="rd-decode-btn text-[11.5px] font-bold px-4 py-1.5 rounded-full transition disabled:opacity-50">Decode &amp; Inject Rebuttal</button>
+                    <span id="rd-status" class="text-[11px] font-bold rd-muted"></span>
+                  </div>
+                  <div id="rd-results" class="space-y-1.5"></div>
+                </div>
                 <textarea id="draft-body" rows="9" class="w-full p-4 text-xs text-gray-800 leading-relaxed focus:outline-none bg-[#FCFCFD] font-medium resize-y"></textarea>
               </div>
 
@@ -2101,5 +2119,112 @@
   }
 </script>
 
+
+<style id="rejection-decoder-style">
+  .rd-pill { background:#EEF2FF; color:#1A1E66; }
+  .rd-muted { color:#6B7280; }
+  .rd-btn { background:#FFFFFF; border-color:#D1D5DB; color:#1A1E66; }
+  .rd-btn:hover { background:#EEF2FF; }
+  .rd-input { background:#FCFCFD; border-color:#E5E7EB; color:#1F2937; }
+  .rd-decode-btn { background:#B91C1C; color:#FFFFFF; }
+  .rd-decode-btn:hover { background:#991B1B; }
+  .rd-badge { display:inline-block; background:#FEE2E2; color:#B91C1C; border:1px solid #FECACA; font-size:10px; font-weight:800; padding:1px 8px; border-radius:9999px; }
+  .rd-badge-info { background:#FEF3C7; color:#92400E; border-color:#FDE68A; }
+  .rd-flag { background:#FFF1F1; border:1px solid #FECACA; border-radius:12px; padding:8px 10px; font-size:11px; color:#7F1D1D; }
+  .rd-flag-info { background:#FFFBEB; border-color:#FDE68A; color:#78350F; }
+  .rd-cite { font-size:10.5px; color:#4B5563; }
+  html.dark .rd-pill { background:#181818; color:#E5E5E5; }
+  html.dark .rd-muted { color:#A3A3A3; }
+  html.dark .rd-btn { background:#171717; border-color:#333333; color:#F5F5F5; }
+  html.dark .rd-btn:hover { background:#222222; }
+  html.dark .rd-input { background:#0E0E0E !important; border-color:#2A2A2A; color:#F5F5F5; }
+  html.dark .rd-decode-btn { background:#DC2626; color:#FFFFFF; }
+  html.dark .rd-decode-btn:hover { background:#EF4444; }
+  html.dark .rd-badge { background:#3B1111; color:#FCA5A5; border-color:#5B1F1F; }
+  html.dark .rd-badge-info { background:#2B2010; color:#FBBF24; border-color:#3D2E16; }
+  html.dark .rd-flag { background:#1A0E0E; border-color:#3D1A1A; color:#FCA5A5; }
+  html.dark .rd-flag-info { background:#1A140B; border-color:#3D2E16; color:#FBBF24; }
+  html.dark .rd-cite { color:#A3A3A3; }
+</style>
+
+<script id="rejection-decoder-script">
+  let rdPresets = null;
+
+  async function rdLoadPresets() {
+    if (rdPresets) return rdPresets;
+    const res = await fetch('/api/rejection-decoder/presets');
+    if (!res.ok) throw new Error('Could not load presets');
+    const data = await res.json();
+    rdPresets = {};
+    (data.presets || []).forEach(p => { rdPresets[p.id] = p.text; });
+    return rdPresets;
+  }
+
+  async function rdLoadPreset(id) {
+    const status = document.getElementById('rd-status');
+    try {
+      const presets = await rdLoadPresets();
+      document.getElementById('rd-input').value = presets[id] || '';
+      status.textContent = '';
+      document.getElementById('rd-results').innerHTML = '';
+    } catch (err) {
+      status.textContent = err.message;
+    }
+  }
+
+  async function rdDecode(btn) {
+    const status = document.getElementById('rd-status');
+    const results = document.getElementById('rd-results');
+    const text = document.getElementById('rd-input').value.trim();
+    if (!text) { status.textContent = 'Paste a rejection letter or pick a preset first.'; return; }
+
+    const report = (typeof currentAudit !== 'undefined' && currentAudit && currentAudit.report) ? currentAudit.report : {};
+    const payload = {
+      rejection_text: text,
+      continuous_coverage_months: report.continuous_coverage_months || null,
+      duplicate_overcharge_inr: report.total_duplicate_overcharge_inr || null,
+    };
+
+    btn.disabled = true;
+    status.textContent = 'Decoding...';
+    try {
+      const res = await fetch('/api/rejection-decoder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || ('Decoder error ' + res.status));
+      }
+      const data = await res.json();
+
+      const flags = (data.detected_excuses || []).map(e => `
+        <div class="rd-flag ${e.violation ? '' : 'rd-flag-info'}">
+          <span class="rd-badge ${e.violation ? '' : 'rd-badge-info'}">${e.violation ? 'ILLEGAL: ' : 'CHECK: '}${escapeHtml(e.category)}</span>
+          <div class="mt-1">&ldquo;${escapeHtml(e.sentence)}&rdquo;</div>
+          <div class="mt-0.5 opacity-80">${escapeHtml(e.note)}</div>
+        </div>`).join('');
+      const cites = (data.irdai_citations || []).map(c =>
+        `<div class="rd-cite">&sect; ${escapeHtml(c.citation)}</div>`).join('');
+      results.innerHTML = flags + cites ||
+        '<div class="text-[11px] rd-muted">No known denial patterns matched.</div>';
+
+      if (data.rebuttal_paragraph) {
+        const ta = document.getElementById('draft-body');
+        const marker = '--- Rejection Decoder Rebuttal ---';
+        const base = ta.value.includes(marker) ? ta.value.split(marker)[0].trimEnd() : ta.value.trimEnd();
+        ta.value = base + '\n\n' + marker + '\n' + data.rebuttal_paragraph + '\n';
+        status.textContent = `${data.violation_count} violation(s) flagged. Rebuttal added to draft.`;
+      } else {
+        status.textContent = 'Nothing to inject.';
+      }
+    } catch (err) {
+      status.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+</script>
 </body>
 </html>

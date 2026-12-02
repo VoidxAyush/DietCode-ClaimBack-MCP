@@ -1166,3 +1166,38 @@ def download_evidence_pack_endpoint(req: EvidencePackRequest):
             "X-ClaimBack-Total-Pages": str(pack["total_pages"]),
         },
     )
+
+
+# ---------------------------------------------------------------------------
+# Insurer Rejection Decoder & Auto-Rebuttal (deterministic, no LLM calls)
+# ---------------------------------------------------------------------------
+from pydantic import Field as _RDField
+
+from mcp_server.rejection_decoder import (
+    MAX_LETTER_CHARS as _RD_MAX_CHARS,
+    PRESETS as _RD_PRESETS,
+    decode_rejection as _rd_decode,
+)
+
+
+class RejectionDecoderRequest(BaseModel):
+    rejection_text: str = _RDField(..., min_length=1, max_length=_RD_MAX_CHARS)
+    continuous_coverage_months: Optional[int] = _RDField(default=None, ge=0, le=1200)
+    duplicate_overcharge_inr: Optional[float] = _RDField(default=None, ge=0)
+
+
+@app.post("/api/rejection-decoder")
+def rejection_decoder_endpoint(req: RejectionDecoderRequest):
+    try:
+        return _rd_decode(
+            req.rejection_text,
+            continuous_coverage_months=req.continuous_coverage_months,
+            duplicate_overcharge_inr=req.duplicate_overcharge_inr,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/rejection-decoder/presets")
+def rejection_decoder_presets_endpoint():
+    return {"presets": _RD_PRESETS}

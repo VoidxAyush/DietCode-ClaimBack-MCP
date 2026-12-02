@@ -49,10 +49,10 @@ Open `http://127.0.0.1:8000` in your browser.
 - `GET /api/case/{case_id}`
 - `GET /api/mcp/drive-sync`
 - `GET /api/metrics/live`
+- `GET /api/rejection-decoder/presets`
 - `GET /api/vault`
 - `GET /observability`
 - `POST /api/approve`
-- `POST /api/audit`
 
 
 ## Repository Modules
@@ -72,13 +72,13 @@ Open `http://127.0.0.1:8000` in your browser.
 
 ## Recent Engineering Activity
 
+- `Merge pull request #33 from armit26/feat/rejection-decoder`
+- `feat: add deterministic insurer rejection decoder and auto-rebuttal`
+- `Merge pull request #32 from armit26/bot/update-readme`
+- `scribble: update personalized README [skip ci]`
 - `Merge pull request #31 from armit26/feat/evidence-pack-pdf`
 - `checkpoint: add tests for EvidencePackRequest, download_evidence_pack_endpoint in api.py, index.html (+2 more)`
 - `Merge pull request #30 from armit26/bot/update-readme`
-- `scribble: update personalized README [skip ci]`
-- `Merge pull request #29 from armit26/feat/observability-dashboard`
-- `polish: improve UI in api.py, index.html (+3 more)`
-- `Merge pull request #28 from armit26/bot/update-readme`
 - `scribble: update personalized README [skip ci]`
 <!-- WHACKIEST-README:END -->
 

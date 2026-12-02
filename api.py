@@ -1075,3 +1075,94 @@ def serve_observability_dashboard():
     if not obs_path.exists():
         raise HTTPException(status_code=404, detail="Observability dashboard not found.")
     return FileResponse(str(obs_path))
+
+# --- Feature: 1-Click Legal-Grade Bima Bharosa Evidence Pack PDF (with Exhibit A X-Ray) ---
+from fastapi.responses import Response as _EvResponse
+from pydantic import Field as _EvField
+from mcp_server.evidence_pack import build_evidence_pack_pdf as _build_evidence_pack_pdf
+
+
+class EvidencePackRequest(BaseModel):
+    record_id: Optional[str] = None
+    case_id: str = "CB-204"
+    policyholder_name: Optional[str] = None
+    policy_number: Optional[str] = None
+    insurer: Optional[str] = None
+    claimed_amount_inr: Optional[float] = None
+    continuous_coverage_months: Optional[int] = None
+    breaches: list = _EvField(default_factory=list)
+    duplicate_charges: list = _EvField(default_factory=list)
+    total_duplicate_overcharge_inr: Optional[float] = None
+    gro_draft_text: Optional[str] = None
+
+
+@app.post("/api/evidence-pack/download")
+def download_evidence_pack_endpoint(req: EvidencePackRequest):
+    case_data = load_case(req.case_id or "CB-204")
+    ph = case_data.get("policyholder") or {}
+
+    breaches = req.breaches
+    dupes = req.duplicate_charges
+    total_dupe = req.total_duplicate_overcharge_inr
+    gro_text = req.gro_draft_text
+
+    if not breaches and not dupes:
+        eval_res = evaluate_audit(AuditRequest())
+        rep = eval_res.get("report") or {}
+        breaches = rep.get("breaches") or []
+        dupes = rep.get("duplicate_charges") or []
+        if total_dupe is None:
+            total_dupe = rep.get("total_duplicate_overcharge_inr") or 0
+
+    if total_dupe is None:
+        total_dupe = sum(float((d or {}).get("amount_inr") or 0) for d in dupes if isinstance(d, dict))
+
+    if not gro_text:
+        try:
+            draft_obj = build_gro_draft(case_data, breaches, dupes)
+            gro_text = draft_obj.get("draft_body") if isinstance(draft_obj, dict) else str(draft_obj)
+        except Exception:
+            nl = chr(10)
+            gro_text = (
+                f"Dear Grievance Redressal Officer,{nl}{nl}"
+                f"Please review claim {req.case_id or 'CB-204'} under IRDAI 2024 Master Circular mandates "
+                f"and remove flagged duplicate hospital charges totaling Rs. {int(round(float(total_dupe or 0))):,}.{nl}{nl}"
+                f"Regards,{nl}{req.policyholder_name or ph.get('name') or 'Policyholder'}"
+            )
+
+    xray_res, bill_path, label = _run_bill_xray(
+        record_id=req.record_id,
+        duplicate_charges=dupes,
+        total_overcharge_inr=total_dupe,
+        dpi=72,
+    )
+
+    summary = {
+        "case_id": req.case_id or label or "CB-204",
+        "policyholder_name": req.policyholder_name or ph.get("name") or "Policyholder",
+        "policy_number": req.policy_number or ph.get("policy_number") or "SH-IND-2020-88412",
+        "insurer": req.insurer or ph.get("insurer") or "Sample Health Insurance Co.",
+        "claimed_amount_inr": req.claimed_amount_inr or ph.get("claim_amount_inr") or 173140,
+        "continuous_coverage_months": req.continuous_coverage_months or ph.get("continuous_coverage_months") or 72,
+    }
+
+    pack = _build_evidence_pack_pdf(
+        case_summary=summary,
+        breaches=breaches,
+        duplicate_charges=dupes,
+        total_duplicate_overcharge_inr=float(total_dupe or 0),
+        gro_draft_text=gro_text,
+        bill_pdf_path=bill_path,
+        xray_pdf_bytes=xray_res.get("pdf_bytes"),
+    )
+
+    filename = f"ClaimBack_Evidence_Pack_{summary['case_id']}.pdf"
+    return _EvResponse(
+        content=pack["pdf_bytes"],
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-ClaimBack-Bill-SHA256": pack["bill_sha256"],
+            "X-ClaimBack-Total-Pages": str(pack["total_pages"]),
+        },
+    )

@@ -468,6 +468,7 @@
                   <button type="button" id="xray-run-btn" onclick="loadBillXRay()" class="px-3 py-1.5 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-[11.5px] font-bold transition shadow-sm">
                     Launch X-Ray
                   </button>
+                  <button type="button" onclick="downloadEvidencePack(this)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11.5px] font-bold transition shadow-sm">Evidence Pack PDF</button>
                   <a id="xray-download-btn" href="/api/bill-xray/download" download class="hidden px-3 py-1.5 rounded-xl bg-[#1A1E66] hover:bg-[#13164D] text-white text-[11.5px] font-bold transition shadow-sm">
                     Download PDF
                   </a>
@@ -510,6 +511,7 @@
                     <span class="text-xs font-bold">Gmail Draft · GRO Appeal</span>
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200">DRAFT ONLY</span>
                   </div>
+                  <button type="button" id="evidence-pack-btn" onclick="downloadEvidencePack(this)" class="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white transition shadow-sm">Evidence Pack PDF</button>
                   <button id="copy-draft-btn" onclick="copyDraft()" class="text-[11px] font-bold px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 transition">
                     Copy Draft
                   </button>
@@ -2042,5 +2044,62 @@
     color: #FCA5A5 !important;
   }
 </style>
+
+<script>
+  async function downloadEvidencePack(btnEl) {
+    const origText = btnEl ? btnEl.textContent : '';
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = 'Building PDF…';
+    }
+    try {
+      const rep = (typeof currentAudit !== 'undefined' && currentAudit && currentAudit.report) ? currentAudit.report : {};
+      const pm = (typeof currentAudit !== 'undefined' && currentAudit && currentAudit.policy_metadata) ? currentAudit.policy_metadata : {};
+      const ph = (typeof caseData !== 'undefined' && caseData && caseData.policyholder) ? caseData.policyholder : {};
+      const draftTa = document.getElementById('draft-body');
+      const recId = typeof _getActiveXRayRecordId === 'function' ? _getActiveXRayRecordId() : null;
+
+      const payload = {
+        record_id: recId,
+        case_id: (caseData && caseData.case_id) || 'CB-204',
+        policyholder_name: pm.policyholder_name || ph.name || null,
+        policy_number: pm.policy_number || ph.policy_number || null,
+        insurer: pm.insurer || ph.insurer || null,
+        claimed_amount_inr: rep.claimed_amount_inr || ph.claim_amount_inr || null,
+        continuous_coverage_months: rep.continuous_coverage_months || ph.continuous_coverage_months || null,
+        breaches: Array.isArray(rep.breaches) ? rep.breaches : [],
+        duplicate_charges: Array.isArray(rep.duplicate_charges) ? rep.duplicate_charges : [],
+        total_duplicate_overcharge_inr: rep.total_duplicate_overcharge_inr != null ? rep.total_duplicate_overcharge_inr : null,
+        gro_draft_text: (draftTa && draftTa.value && draftTa.value.trim()) ? draftTa.value : null,
+      };
+
+      const res = await fetch('/api/evidence-pack/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ClaimBack_Evidence_Pack_${payload.case_id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      if (btnEl) {
+        btnEl.textContent = 'Downloaded ✓';
+        setTimeout(() => { btnEl.textContent = origText; }, 1600);
+      }
+    } catch (err) {
+      alert('Evidence Pack PDF error: ' + err.message);
+      if (btnEl) btnEl.textContent = origText;
+    } finally {
+      if (btnEl) btnEl.disabled = false;
+    }
+  }
+</script>
+
 </body>
 </html>

@@ -7,22 +7,21 @@
 
 Indian health insurance policyholders routinely face unfair claim rejections, duplicate charges on itemized hospital bills, opaque policy exclusions, and missed IRDAI statutory deadlines. Generic LLMs hallucinate financial/regulatory calculations and expose sensitive patient PII.
 
-ClaimBack MCP solves this with a privacy-first, deterministic Model Context Protocol (MCP) assistant (0 LLM calls in the audit engine) that parses digital hospital bills and policy schedules via `PyMuPDF`, verifies continuous coverage via read-only Google Drive OAuth, audits claims against IRDAI 2024 rules, highlights duplicate hospital charges directly on the PDF via Red-Pen X-Ray, decodes insurer rejection letters into clause-cited rebuttals, exports 1-click Bima Bharosa Evidence Pack PDFs (with Exhibit A merged), redacts PII locally before multilingual audio briefs (English, Hindi, Kannada), stores audit records locally with 1-click DPDP erasure, tracks live server telemetry at `/observability`, and gates Gmail grievance drafts and Calendar SLA reminders behind strict Human-in-the-Loop (HITL) approval.
+ClaimBack MCP solves this with a privacy-first, deterministic Model Context Protocol (MCP) assistant that parses digital hospital bills, verifies continuous coverage via read-only Google Drive OAuth, audits claims against IRDAI 2024 rules, redacts PII locally before generating multilingual audio briefs (English, Hindi, Kannada), stores audit records locally with 1-click DPDP erasure, and gates Gmail grievance drafts and Calendar SLA reminders behind strict Human-in-the-Loop (HITL) approval.
 
 ## Verified Technology Stack
 
 `fastapi` · `fastmcp` · `google-api-python-client` · `google-auth-httplib2` · `google-auth-oauthlib` · `presidio-analyzer` · `presidio-anonymizer` · `pydantic` · `pymupdf` · `python-dotenv` · `python-multipart` · `rapidfuzz` · `reportlab` · `spacy`
 
 ## Financial & Regulatory Workflow
-- **Deterministic Auditing:** Executes verifiable IRDAI 2024 rule checks, RapidFuzz duplicate detection, and rejection-letter decoding in pure Python rather than relying on LLM arithmetic.
-- **Court- & Portal-Ready Evidence:** Stamps duplicate line items directly onto hospital bill PDFs (Red-Pen X-Ray) and compiles SHA-256 verified Bima Bharosa Evidence Packs with Exhibit A attached.
-- **Compliance & Data Protection:** Separates sensitive medical/financial records from external calls, applies local PII redaction, and enforces explicit Human-in-the-Loop (HITL) approval before any outbound escalation.
-- **Auditability & Observability:** Maintains traceable SQLite audit records with instant DPDP deletion and real-time FastAPI observability (RPM, error rate, avg + P95 latency, active clients).
+- **Deterministic Auditing:** Executes verifiable rule and duplicate-charge checks in code rather than relying on LLM arithmetic.
+- **Compliance & Data Protection:** Separates sensitive financial/medical records from external calls, applies local PII redaction, and enforces explicit Human-in-the-Loop (HITL) approval before any outbound escalation.
+- **Auditability & Erasure:** Maintains traceable audit records with instant deletion support for user data control.
 
 ## AI, NLP & Privacy Pipeline
 - **Detected Intelligence & Matching Libraries:** `presidio-analyzer`, `presidio-anonymizer`, `rapidfuzz`, `spacy`
-- **Privacy Boundary:** Personal identifiers are scrubbed locally prior to external voice API invocations.
-- **Validation Strategy:** Combines deterministic rule verification with 72 automated unit and API tests (`tests/`).
+- **Privacy Boundary:** Personal identifiers are scrubbed locally prior to external voice or language API invocations.
+- **Validation Strategy:** Combines deterministic rule verification with automated unit test checks (`tests/`).
 
 ## MCP Tools & Developer Integrations
 Exposed tool endpoints discovered directly from source code:
@@ -41,19 +40,23 @@ python3 whackiest_tools/install_hooks.py
 pip install -r requirements.txt
 uvicorn api:app --reload
 ```
-Open `http://127.0.0.1:8000` (Main App) and `http://127.0.0.1:8000/observability` (Live Telemetry Dashboard).
+Open `http://127.0.0.1:8000` in your browser.
 
 ### Discovered API Endpoints
-- `GET /` · `GET /observability`
-- `GET /api/case/{case_id}` · `GET /api/mcp/drive-sync`
-- `POST /api/audit` · `POST /api/approve`
-- `POST /api/bill-xray/preview` · `GET /api/bill-xray/download`
-- `POST /api/evidence-pack/download`
-- `GET /api/rejection-decoder/presets` · `POST /api/rejection-decoder`
-- `GET /api/metrics/live` · `POST /api/metrics/reset`
-- `GET /api/vault` · `DELETE /api/vault/{record_id}`
+- `DELETE /api/vault/{record_id}`
+- `GET /`
+- `GET /api/bill-xray/download`
+- `GET /api/case/{case_id}`
+- `GET /api/mcp/drive-sync`
+- `GET /api/metrics/live`
+- `GET /api/rejection-decoder/presets`
+- `GET /api/vault`
+- `GET /observability`
+- `POST /api/approve`
+
 
 ## Repository Modules
+
 - `.github/workflows/personalized-readme.yml`
 - `api.py`
 - `demo_run.py`
@@ -66,9 +69,17 @@ Open `http://127.0.0.1:8000` (Main App) and `http://127.0.0.1:8000/observability
 - `mcp_server/evidence_pack.py`
 - `mcp_server/observability.py`
 - `mcp_server/pdf_parser.py`
-- `mcp_server/policy_parser.py`
-- `mcp_server/rejection_decoder.py`
-- `mcp_server/server.py`
+
+## Recent Engineering Activity
+
+- `scribble: update documentation in README.md`
+- `scribble: update documentation in README.md`
+- `Merge pull request #34 from armit26/bot/update-readme`
+- `scribble: update personalized README [skip ci]`
+- `Merge pull request #33 from armit26/feat/rejection-decoder`
+- `feat: add deterministic insurer rejection decoder and auto-rebuttal`
+- `Merge pull request #32 from armit26/bot/update-readme`
+- `scribble: update personalized README [skip ci]`
 <!-- WHACKIEST-README:END -->
 
 ---
